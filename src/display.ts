@@ -181,6 +181,7 @@ export interface DialogProps extends Styled {
   title: string;
   text: string;
   confirmText?: string;
+  cancelText?: string;
   onConfirm: () => void;
   onCancel?: () => void;
 }
@@ -226,9 +227,9 @@ export class Dialog extends Interactive<DialogProps> {
         c.fill();
         c.textAlign = 'center';
         c.fillStyle = t.surface;
-        c.fillText(this.props.confirmText ?? '确认', 278, 141, 78);
+        c.fillText(this.props.confirmText ?? (this.props.locale === 'en' ? 'Confirm' : '确认'), 278, 141, 78);
         c.fillStyle = t.text;
-        c.fillText('取消', 187, 141);
+        c.fillText(this.props.cancelText ?? (this.props.locale === 'en' ? 'Cancel' : '取消'), 187, 141, 78);
       },
     });
   }

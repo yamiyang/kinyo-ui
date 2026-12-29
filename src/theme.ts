@@ -20,6 +20,8 @@ export const defaultTheme: Readonly<Theme> = Object.freeze({
   font: '500 13pr system-ui, sans-serif',
 });
 export interface Styled {
+  /** Built-in labels default to Simplified Chinese. */
+  locale?: 'zh-CN' | 'en';
   onFocusVisible?: () => void;
   theme?: Partial<Theme>;
   disabled?: boolean;

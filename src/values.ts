@@ -260,13 +260,19 @@ export class DatePicker extends Interactive<DatePickerProps> {
         panel(c, 284, 282, t.surface, t.border);
         c.textAlign = 'center';
         c.fillStyle = t.text;
-        c.fillText(this.date.getFullYear() + ' 年 ' + (this.date.getMonth() + 1) + ' 月', 142, 24);
+        const english = this.props.locale === 'en';
+        const month = english
+          ? this.date.toLocaleDateString('en', { month: 'long', year: 'numeric' })
+          : this.date.getFullYear() + ' 年 ' + (this.date.getMonth() + 1) + ' 月';
+        c.fillText(month, 142, 24, 180);
         c.font = '20px system-ui';
         c.fillText('‹', 24, 24);
         c.fillText('›', 260, 24);
         c.fillStyle = t.muted;
         c.font = '12px system-ui';
-        Array.from('一二三四五六日').forEach((d, i) => c.fillText(d, 28 + i * 38, 57));
+        (english ? ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] : Array.from('一二三四五六日')).forEach((d, i) =>
+          c.fillText(d, 28 + i * 38, 57)
+        );
         for (let i = 0; i < 42; i++) {
           const d = day(i),
             x = 28 + (i % 7) * 38,
@@ -293,11 +299,15 @@ export class DatePicker extends Interactive<DatePickerProps> {
         strokeStyle: this.state.focused ? t.accent : t.border,
         lineWidth: this.PR,
       });
-      b.text(this.props.value || this.props.placeholder || '选择日期', [13, h / 2], {
-        fillStyle: this.props.value ? t.text : t.muted,
-        font: t.font,
-        textBaseline: 'middle',
-      });
+      b.text(
+        this.props.value || this.props.placeholder || (this.props.locale === 'en' ? 'Choose a date' : '选择日期'),
+        [13, h / 2],
+        {
+          fillStyle: this.props.value ? t.text : t.muted,
+          font: t.font,
+          textBaseline: 'middle',
+        }
+      );
       b.circleRect([w - 29, h / 2 - 7, 15, 14, 3], { strokeStyle: t.muted, lineWidth: this.PR * 1.4 });
       b.line([w - 29, h / 2 - 2, w - 14, h / 2 - 2], { strokeStyle: t.muted, lineWidth: this.PR });
     };

@@ -155,11 +155,17 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
         strokeStyle: outline,
         lineWidth: this.PR,
       });
-      b.text(labels.join('、') || this.props.placeholder || '请选择', [13, h / 2, w - 52], {
-        font: t.font,
-        fillStyle: labels.length ? t.text : t.muted,
-        textBaseline: 'middle',
-      });
+      b.text(
+        labels.join(this.props.locale === 'en' ? ', ' : '、') ||
+          this.props.placeholder ||
+          (this.props.locale === 'en' ? 'Choose an option' : '请选择'),
+        [13, h / 2, w - 52],
+        {
+          font: t.font,
+          fillStyle: labels.length ? t.text : t.muted,
+          textBaseline: 'middle',
+        }
+      );
       b.lines(
         [
           [w - 24, h / 2 - 2 * sign, w - 19, h / 2 + 3 * sign],
