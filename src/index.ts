@@ -1,3 +1,3 @@
-export { default as Link } from './link/index';
-export { default as Button } from './button/index';
-export { default as Checkbox } from './checkbox/index';
+export * from './theme';
+export * from './controls';
+export * from './indicators';
