@@ -31,6 +31,7 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
     return 'options' in this.props ? this.props.options : [];
   }
   private popup?: ReturnType<typeof showPopup>;
+  private exiting?: ReturnType<typeof showPopup>;
   private highlight = 0;
   private top = 0;
   private selected(v: string) {
@@ -38,10 +39,18 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
     return typeof value === 'string' ? v === value : value.includes(v);
   }
   private close = () => {
-    this.popup?.remove();
+    if (!this.popup) return;
+    this.exiting = this.popup;
     this.popup = undefined;
+    this.exiting.hide();
     this.invalidate();
   };
+  destroyed() {
+    this.popup?.remove();
+    this.exiting?.remove();
+    this.popup = this.exiting = undefined;
+    super.destroyed();
+  }
   focusChanged(active: boolean) {
     super.focusChanged(active);
     if (!active && this.popup) this.close();
@@ -51,6 +60,7 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
     if (item === undefined) return;
     const { value, disabled } = option(item);
     if (disabled) return;
+    this.highlight = i;
     if (typeof this.props.value === 'string') {
       this.close();
       (this.props as ChoiceProps).onChange(value);
@@ -100,33 +110,69 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
       h = Math.min(7, items.length) * step + 12;
     const index = (y: number) => this.top + Math.floor((y - 6) / step);
     const t = theme(this.props);
+    // A quick second click reverses the reveal at its current height.
+    const from = this.exiting?.phase ?? 0;
+    this.exiting?.remove();
+    this.exiting = undefined;
+    let snap = true;
     this.popup = showPopup(this, {
+      reveal: {
+        enabled: () => this.animated,
+        from,
+        onHidden: () => {
+          this.exiting = undefined;
+        },
+      },
       width: w,
       height: h,
       close: this.close,
       move: (_, y) => {
-        if (y >= 6 && y < h - 6) this.highlight = index(y);
+        if (y >= 6 && y < h - 6 && !items[index(y)].disabled) this.highlight = index(y);
       },
       pick: (_, y) => {
         if (y >= 6 && y < h - 6) this.choose(index(y));
       },
       wheel: (delta) => {
+        const row = this.highlight - this.top;
         this.top = Math.max(0, Math.min(items.length - 7, this.top + Math.sign(delta)));
+        this.highlight = this.top + row;
       },
-      draw: (c) => {
-        panel(c, w, h, t.surface, t.border);
+      draw: (c, visible, above) => {
+        const row = this.highlight - this.top;
+        // The leading and trailing edges ease independently, as in Segmented.
+        // Limit stretch on long jumps so the band always indicates one row.
+        const lead = this.spring('menuLead', row, 30, snap);
+        const trail = this.spring('menuTrail', row, 18, snap);
+        snap = false;
+        const center = 6 + step * ((lead + trail) / 2 + 0.5);
+        const half = step / 2 + Math.min(4, (step * Math.abs(lead - trail)) / 2);
+        if (visible <= 2) return;
+        const y0 = above ? h - visible : 0;
+        c.save();
+        c.translate(0, y0);
+        panel(c, w, visible, t.surface, t.border);
+        c.restore();
+        if (visible < h) {
+          c.beginPath();
+          c.roundRect(1, y0 + 1, w - 2, visible - 2, 9);
+          c.clip();
+        }
+        c.textBaseline = 'middle';
         c.font = font;
+        if (items[this.highlight] && !items[this.highlight].disabled) {
+          c.fillStyle = t.soft;
+          c.beginPath();
+          c.roundRect(6, center - half, w - 12, half * 2, 6);
+          c.fill();
+        }
         items.slice(this.top, this.top + 7).forEach((o, j) => {
           const y = 6 + j * step,
             selected = this.selected(o.value);
-          if (this.top + j === this.highlight && !o.disabled) {
-            c.fillStyle = t.soft;
-            c.beginPath();
-            c.roundRect(6, y, w - 12, step, 6);
-            c.fill();
-          }
           c.fillStyle = o.disabled ? t.muted : selected ? t.accent : t.text;
-          c.globalAlpha = o.disabled ? 0.55 : 1;
+          // Fade the edge row only once its text fits inside the moving panel.
+          const clearance = Math.min(y + step / 2 - y0, y0 + visible - y - step / 2);
+          if (clearance <= 9) return;
+          c.globalAlpha = (o.disabled ? 0.55 : 1) * Math.min(1, (clearance - 9) / 9);
           c.fillText(o.label, 15, y + step / 2, w - 48);
           if (selected) c.fillText('✓', w - 27, y + step / 2);
           c.globalAlpha = 1;

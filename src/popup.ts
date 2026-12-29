@@ -4,7 +4,8 @@ import { bounds } from './focus';
 export interface Popup {
   width: number;
   height: number;
-  draw: (ctx: CanvasRenderingContext2D) => void;
+  draw: (ctx: CanvasRenderingContext2D, visible: number, above: boolean) => void;
+  reveal?: { enabled: () => boolean; from: number; onHidden: () => void };
   move?: (x: number, y: number) => void;
   pick: (x: number, y: number) => void;
   wheel?: (delta: number) => void;
@@ -28,18 +29,26 @@ export function showPopup(owner: Element, spec: Popup) {
   canvas.height = Math.round(surfaceHeight * ratio);
   const left = spec.center ? (innerWidth - width) / 2 : Math.max(8, Math.min(r.x, innerWidth - width - 8));
   const below = r.y + r.height + 5;
+  const above = !spec.center && below + height >= innerHeight - 8;
   const top = spec.center
     ? (innerHeight - height) / 2
-    : Math.max(
-        8,
-        Math.min(below + height < innerHeight - 8 ? below : r.y - height - 5, innerHeight - height - 8)
-      );
+    : Math.max(8, Math.min(above ? r.y - height - 5 : below, innerHeight - height - 8));
   canvas.style.cssText = `position:fixed;z-index:2147483646;left:${spec.center ? 0 : left}px;top:${
     spec.center ? 0 : top
   }px;width:${surfaceWidth}px;height:${surfaceHeight}px;cursor:pointer;touch-action:none;`;
   const ctx = canvas.getContext('2d')!;
   document.body.append(canvas);
+  // Keep rows at their final coordinates. Only the visible area changes.
+  const reveal = spec.reveal;
+  let phase = reveal?.enabled() ? reveal.from : 1;
+  let closing = false;
+  let frame: number | undefined;
+  let previous = performance.now();
   function paint() {
+    if (!canvas.isConnected) return;
+    const fraction = phase * phase * (3 - 2 * phase);
+    const hidden = (1 - fraction) * height;
+    canvas.style.clipPath = hidden ? (above ? `inset(${hidden}px 0 0)` : `inset(0 0 ${hidden}px)`) : '';
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, surfaceWidth, surfaceHeight);
     ctx.save();
@@ -49,7 +58,7 @@ export function showPopup(owner: Element, spec: Popup) {
       ctx.translate(left, top);
     }
     ctx.scale(scale, scale);
-    spec.draw(ctx);
+    spec.draw(ctx, h * fraction, above);
     ctx.restore();
   }
   const listeners = new AbortController();
@@ -104,12 +113,46 @@ export function showPopup(owner: Element, spec: Popup) {
       paint();
     }
   };
+  function remove() {
+    listeners.abort();
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+    canvas.remove();
+  }
+  // Complete a close even if the parent stops painting (route changes, scrolling).
+  function tick() {
+    frame = undefined;
+    const now = performance.now();
+    const delta = Math.max(0, now - previous);
+    previous = now;
+    phase = reveal?.enabled()
+      ? Math.max(0, Math.min(1, phase + delta / (closing ? -135 : 180)))
+      : closing
+      ? 0
+      : 1;
+    if (closing && phase === 0) {
+      remove();
+      reveal?.onHidden();
+      return;
+    }
+    paint();
+    if (closing || phase < 1) frame = requestAnimationFrame(tick);
+  }
   paint();
+  if (phase < 1) frame = requestAnimationFrame(tick);
   return {
     paint,
-    remove: () => {
+    remove,
+    get phase() {
+      return phase;
+    },
+    hide() {
       listeners.abort();
-      canvas.remove();
+      canvas.style.pointerEvents = 'none';
+      closing = true;
+      previous = performance.now();
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      tick();
     },
   };
 }

@@ -10,7 +10,7 @@
 
 ## [Motion in everyday controls](https://yamiyang.github.io/muser/?lang=en#/components)
 
-Editing resets the caret blink and the tint marks the exact selection. Dropdowns highlight the row under the pointer or keyboard focus without shifting the labels. The slider thumb stays aligned with the current value.
+Editing resets the caret blink and the tint marks the exact selection. Dropdowns unfold from the field and collapse back toward it. The highlight glides between fixed rows. Click or press Enter to select the target immediately, even during a transition. The slider thumb stays aligned with the current value.
 
 Buttons change shade while pressed. A switch moves a single round thumb between positions. A segmented control slides its highlight to the selected option. Pass `motion: false` or enable reduced motion to skip transitions.
 
