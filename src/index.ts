@@ -6,3 +6,4 @@ export * from './choice';
 export * from './values';
 export { blurUI, Interactive } from './focus';
 export * from './display';
+export * from './canvas';

@@ -2,11 +2,49 @@
 
 **English** · [简体中文](README_CN.md)　 [![Canvas CI](https://github.com/yamiyang/muser-ui/actions/workflows/canvas.yml/badge.svg?branch=master)](https://github.com/yamiyang/muser-ui/actions/workflows/canvas.yml)
 
-32 Canvas 2D components for Muser. Open any control below to try it in place, inspect its props and copy a working TypeScript example.
+38 Canvas 2D components for Muser. Open any control below to try it in place, inspect its props and copy a working TypeScript example.
 
 [Website](https://yamiyang.github.io/muser/?lang=en)　·　[Guides](https://yamiyang.github.io/muser/?lang=en#/docs)　·　[Components](https://yamiyang.github.io/muser/?lang=en#/components)　·　[Playground](https://yamiyang.github.io/muser/?lang=en#/examples)
 
 [![Live component catalog](docs/controls-en.png)](https://yamiyang.github.io/muser/?lang=en#/components)
+
+## [Motion in everyday controls](https://yamiyang.github.io/muser/?lang=en#/components)
+
+Type in a field, move the caret and select a phrase. A ridge follows the caret and a brush marks the selection. Open a dropdown and glide across the rows. The moving highlight stretches toward the next row while the hit areas stay fixed.
+
+Pluck a slider track or reverse a drag. The thumb follows the pointer as the line settles behind it. Buttons displace a grid of dots, switches stretch and checkboxes draw a pen stroke. These effects ship in the standard controls and use their existing events. Set `motion: false` or enable reduced motion to skip transitions.
+
+## [Canvas Motion](https://yamiyang.github.io/muser/?lang=en#/components/canvas)
+
+When you reverse direction, the [spring](src/motion.ts) retains its position and velocity. Drag handles track the pointer while the mesh, waves and color bars settle behind it. Switches, checkboxes, buttons, progress bars, sliders and option groups use the same motion system. Reduced motion shows the final state immediately. Pass `motion: false` to skip transitions on an individual control, for example in recycled table cells.
+
+| Control | Input and value |
+| --- | --- |
+| [WaveSlider](https://yamiyang.github.io/muser/?lang=en#/components/WaveSlider) | Scrub horizontally. Pass normalized amplitudes in `samples` to render your own data. |
+| [OrbitDial](https://yamiyang.github.io/muser/?lang=en#/components/OrbitDial) | Turn through 270 degrees. Set `min`, `max` and `step` to choose the range and precision. |
+| [FieldPad](https://yamiyang.github.io/muser/?lang=en#/components/FieldPad) | Bend the grid to edit an `{ x, y }` pair. Both axes run from 0 to 1 from the top left. |
+| [SpectrumPicker](https://yamiyang.github.io/muser/?lang=en#/components/SpectrumPicker) | Slide to select a hue in degrees. The default range is 0 to 360. |
+| [LiquidGauge](https://yamiyang.github.io/muser/?lang=en#/components/LiquidGauge) | Drag vertically to set a level. The readout shows a percentage of the range. |
+| [MagneticTabs](https://yamiyang.github.io/muser/?lang=en#/components/MagneticTabs) | Click or use arrow keys. Accepts the same `options` as Tabs. |
+
+Use the pad to position a light on a canvas. Arrow keys move by 0.01, or 0.1 with Shift.
+
+```ts
+import { FieldPad } from 'muser-ui';
+
+const pad = new FieldPad({
+  canvas: document.querySelector('canvas')!,
+  width: 290,
+  height: 114,
+});
+
+function move(value: { x: number; y: number }) {
+  pad.init({ value, onChange: move });
+  console.log(value.x, value.y);
+}
+
+move({ x: 0.4, y: 0.6 });
+```
 
 ## Component index
 

@@ -1,6 +1,8 @@
+import { ink, stringTrack } from './ink';
 import { Brush } from 'muser';
 import { Styled, theme } from './theme';
-import { Interactive, bounds } from './focus';
+import { Drag } from './drag';
+import { Interactive } from './focus';
 import { panel, showPopup } from './popup';
 
 export interface NumericProps extends Styled {
@@ -73,40 +75,61 @@ export class InputNumber extends Numeric {
   }
 }
 
-export class Slider extends Numeric {
-  private drag?: AbortController;
-  press(x: number) {
-    this.activate(x);
-    this.drag?.abort();
-    const drag = (this.drag = new AbortController());
-    window.addEventListener(
-      'mousemove',
-      (e) => {
-        const r = bounds(this);
-        this.activate(((e.clientX - r.x) * this.config.width) / r.width);
-      },
-      { signal: drag.signal }
-    );
-    window.addEventListener('mouseup', () => drag.abort(), { signal: drag.signal, once: true });
+export abstract class RangeControl<P extends NumericProps = NumericProps> extends Numeric<P> {
+  protected drag = new Drag(this);
+  created() {
+    super.created();
+    this.drag.mount();
   }
-  activate(x: number) {
+  press(x: number, y = this.config.height / 2) {
+    this.drag.start(x, y);
+  }
+  protected get ratio() {
+    return Math.max(0, Math.min(1, (this.props.value - this.min) / (this.max - this.min || 1)));
+  }
+  protected position() {
+    return this.spring('value', this.ratio, 27, this.drag.active);
+  }
+  activate(x: number, _y = 0) {
     this.choose(this.min + ((x - 10) / (this.config.width - 20)) * (this.max - this.min));
   }
   destroyed() {
-    this.drag?.abort();
+    this.drag.destroy();
     super.destroyed();
+  }
+}
+export class Slider extends RangeControl {
+  created() {
+    super.created();
+    this.followPointer();
   }
   render() {
     return (b: Brush) => {
       const t = theme(this.props),
         w = this.config.width - 20,
         y = this.config.height / 2;
-      const x = w * Math.max(0, Math.min(1, (this.props.value - this.min) / (this.max - this.min || 1)));
-      b.circleRect([10, y - 3, w, 6, 3], { fillStyle: t.border });
-      if (x > 0) b.circleRect([10, y - 3, x, 6, 3], { fillStyle: t.accent });
-      if (this.state.hover || this.state.focused)
-        b.circle([x + 10, y, 12], { fillStyle: t.accent, globalAlpha: 0.15 });
-      b.circle([x + 10, y, 7], { fillStyle: t.surface, strokeStyle: t.accent, lineWidth: this.PR * 2.4 });
+      const x = w * this.position();
+      const dragging = this.drag.active;
+      const glow = this.spring('hover', this.state.hover || this.state.focused ? 1 : 0);
+      const at = this.pointer ?? { x: x + 10, y };
+      const focus = this.spring('focus', dragging ? x : at.x - 10, 34, dragging);
+      const bend = this.spring(
+        'bend',
+        dragging ? Math.max(-0.8, Math.min(0.8, (y - at.y) / 10)) : this.state.hover ? 1 : 0,
+        24
+      );
+      const wake = Math.tanh((x - w * this.spring('trail', this.ratio, 14)) / 26);
+      let thumbY = y;
+      if (this.animated && (bend || wake)) {
+        ink(b.ctx, this.PR, (c) => {
+          thumbY = stringTrack(c, w, y, x, focus, bend, wake, t.accent, t.border);
+        });
+      } else {
+        b.circleRect([10, y - 3, w, 6, 3], { fillStyle: t.border });
+        if (x > 0) b.circleRect([10, y - 3, x, 6, 3], { fillStyle: t.accent });
+      }
+      if (glow) b.circle([x + 10, thumbY, 8 + 4 * glow], { fillStyle: t.accent, globalAlpha: 0.15 * glow });
+      b.circle([x + 10, thumbY, 7], { fillStyle: t.surface, strokeStyle: t.accent, lineWidth: this.PR * 2.4 });
     };
   }
 }

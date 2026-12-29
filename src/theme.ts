@@ -20,6 +20,8 @@ export const defaultTheme: Readonly<Theme> = Object.freeze({
   font: '500 13pr system-ui, sans-serif',
 });
 export interface Styled {
+  /** Set false for instantaneous transitions. Reduced motion always takes precedence. */
+  motion?: boolean;
   /** Built-in labels default to Simplified Chinese. */
   locale?: 'zh-CN' | 'en';
   onFocusVisible?: () => void;

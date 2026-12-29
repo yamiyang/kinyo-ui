@@ -321,7 +321,7 @@ export class Spinner extends Display<Styled> {
   created() {
     if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     this.handle = setInterval(() => {
-      if (document.hidden) return;
+      if (document.hidden || this.props.motion === false) return;
       let current: Element = this;
       while (current.view.parent) {
         const parent: Element = current.view.parent;

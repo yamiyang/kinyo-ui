@@ -1,4 +1,5 @@
 import { Element, ElementConfig } from 'muser';
+import { MotionElement } from './motion';
 import { Styled } from './theme';
 
 export function bounds(node: Element) {
@@ -88,13 +89,20 @@ class FocusHost {
 export function blurUI(canvas: HTMLCanvasElement) {
   hosts.get(canvas)?.focus();
 }
-export abstract class Interactive<P extends Styled> extends Element<P> {
-  state = { hover: false, focused: false, revision: 0 };
+export abstract class Interactive<P extends Styled> extends MotionElement<P> {
   host?: FocusHost;
   editing = false;
   cursor = 'pointer';
   constructor(config: ElementConfig = {}) {
     super({ alpha: true, ...config });
+  }
+  protected pointer?: { x: number; y: number };
+  protected followPointer() {
+    this.addEventListener('mousemove', ({ x, y }) => {
+      if (!this.animated) return;
+      this.pointer = { x, y };
+      this.invalidate();
+    });
   }
   created() {
     let root: Element = this;
@@ -145,9 +153,7 @@ export abstract class Interactive<P extends Styled> extends Element<P> {
     }
     if (e.key === 'Escape') this.host?.focus();
   }
-  invalidate() {
-    void this.setState({ revision: this.state.revision + 1 });
-  }
+
   destroyed() {
     this.host?.remove(this);
   }

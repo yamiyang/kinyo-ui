@@ -1,0 +1,103 @@
+import type { Element } from 'muser';
+import type { Interactive } from './focus';
+import type { Styled } from './theme';
+
+type Target = Interactive<Styled>;
+type Pointer = Pick<MouseEvent, 'clientX' | 'clientY'>;
+
+// Map the captured pointer back through the live placement tree, even outside
+// the original hit area. Drop the gesture when a parent removes the control.
+function local(node: Element, point: Pointer): { x: number; y: number } | undefined {
+  const parent = node.view.parent;
+  if (!parent) {
+    const r = (node.canvas as HTMLCanvasElement).getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    return {
+      x: ((point.clientX - r.left) * node.config.width) / r.width,
+      y: ((point.clientY - r.top) * node.config.height) / r.height,
+    };
+  }
+  const place = parent.view.placements.find((p) => p.child === node);
+  const at = place && local(parent, point);
+  if (!place || !at) return;
+  const x = at.x - place.x,
+    y = at.y - place.y,
+    c = Math.cos(place.radians),
+    s = Math.sin(place.radians);
+  return { x: x * c + y * s, y: y * c - x * s };
+}
+
+export class Drag {
+  private gesture?: AbortController;
+  get active() {
+    return !!this.gesture;
+  }
+  constructor(private target: Target) {}
+  mount() {
+    this.target.host?.canvas.addEventListener('touchstart', this.touch, { passive: false });
+  }
+  destroy() {
+    this.target.host?.canvas.removeEventListener('touchstart', this.touch);
+    this.end();
+  }
+  private touch = (event: TouchEvent) => {
+    const t = this.target;
+    if (event.defaultPrevented || event.touches.length !== 1 || t.props.disabled || t.disposed) return;
+    const finger = event.touches[0];
+    const at = local(t, finger);
+    if (!at || at.x < 0 || at.y < 0 || at.x >= t.config.width || at.y >= t.config.height) return;
+    event.preventDefault();
+    t.focus();
+    this.start(at.x, at.y, finger.identifier);
+  };
+  private end = () => {
+    this.gesture?.abort();
+    this.gesture = undefined;
+    if (!this.target.disposed) this.target.invalidate();
+  };
+  private move = (point: Pointer) => {
+    const at = local(this.target, point);
+    if (!at || this.target.props.disabled || this.target.disposed) return this.end();
+    this.target.activate(at.x, at.y);
+  };
+  start(x: number, y: number, id?: number) {
+    this.gesture?.abort();
+    this.gesture = new AbortController();
+    const options = { signal: this.gesture.signal };
+    window.addEventListener('blur', this.end, options);
+    if (id === undefined) {
+      window.addEventListener('mousemove', this.move, options);
+      window.addEventListener(
+        'mouseup',
+        () => {
+          // A single canvas is the DOM target even when released over another
+          // component. Consume the synthetic click following the handled press.
+          const consume = (event: MouseEvent) => {
+            if (event.target === this.target.host?.canvas && event.detail) event.stopImmediatePropagation();
+          };
+          window.addEventListener('click', consume, true);
+          setTimeout(() => window.removeEventListener('click', consume, true), 0);
+          this.end();
+        },
+        options
+      );
+    } else {
+      const finger = (e: TouchEvent) => Array.from(e.changedTouches).find((p) => p.identifier === id);
+      window.addEventListener(
+        'touchmove',
+        (e) => {
+          const p = finger(e);
+          if (p) this.move(p);
+        },
+        options
+      );
+      const finish = (e: TouchEvent) => {
+        if (finger(e)) this.end();
+      };
+      window.addEventListener('touchend', finish, options);
+      window.addEventListener('touchcancel', finish, options);
+    }
+    this.target.invalidate();
+    this.target.activate(x, y);
+  }
+}
