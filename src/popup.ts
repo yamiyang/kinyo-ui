@@ -1,0 +1,126 @@
+import type { Element } from 'muser';
+import { bounds } from './focus';
+
+export interface Popup {
+  width: number;
+  height: number;
+  draw: (ctx: CanvasRenderingContext2D) => void;
+  move?: (x: number, y: number) => void;
+  pick: (x: number, y: number) => void;
+  wheel?: (delta: number) => void;
+  close: () => void;
+  center?: boolean;
+}
+
+// A second 2D surface lets a popup extend past a component's clipping boundary.
+export function showPopup(owner: Element, spec: Popup) {
+  const r = bounds(owner);
+  const canvas = document.createElement('canvas');
+  const ratio = window.devicePixelRatio || 1;
+  const w = spec.width,
+    h = spec.height;
+  const scale = Math.min(1, (innerWidth - 16) / w, (innerHeight - 16) / h);
+  const width = w * scale,
+    height = h * scale;
+  const surfaceWidth = spec.center ? innerWidth : width,
+    surfaceHeight = spec.center ? innerHeight : height;
+  canvas.width = Math.round(surfaceWidth * ratio);
+  canvas.height = Math.round(surfaceHeight * ratio);
+  const left = spec.center ? (innerWidth - width) / 2 : Math.max(8, Math.min(r.x, innerWidth - width - 8));
+  const below = r.y + r.height + 5;
+  const top = spec.center
+    ? (innerHeight - height) / 2
+    : Math.max(
+        8,
+        Math.min(below + height < innerHeight - 8 ? below : r.y - height - 5, innerHeight - height - 8)
+      );
+  canvas.style.cssText = `position:fixed;z-index:2147483646;left:${spec.center ? 0 : left}px;top:${
+    spec.center ? 0 : top
+  }px;width:${surfaceWidth}px;height:${surfaceHeight}px;cursor:pointer;touch-action:none;`;
+  const ctx = canvas.getContext('2d')!;
+  document.body.append(canvas);
+  function paint() {
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, surfaceWidth, surfaceHeight);
+    ctx.save();
+    if (spec.center) {
+      ctx.fillStyle = 'rgba(16,19,25,0.32)';
+      ctx.fillRect(0, 0, surfaceWidth, surfaceHeight);
+      ctx.translate(left, top);
+    }
+    ctx.scale(scale, scale);
+    spec.draw(ctx);
+    ctx.restore();
+  }
+  const listeners = new AbortController();
+  const capture = { capture: true, signal: listeners.signal };
+  const outside = (event: PointerEvent) => {
+    if (event.target === canvas) return;
+    // Let the opener handle its own toggle on click.
+    if (
+      !spec.center &&
+      event.target === r.canvas &&
+      event.clientX >= r.x &&
+      event.clientX < r.x + r.width &&
+      event.clientY >= r.y &&
+      event.clientY < r.y + r.height
+    )
+      return;
+    spec.close();
+  };
+  window.addEventListener('pointerdown', outside, capture);
+  window.addEventListener('resize', spec.close, capture);
+  window.addEventListener('scroll', spec.close, capture);
+  window.addEventListener('blur', spec.close, capture);
+  canvas.onmousedown = (e) => e.preventDefault();
+  const local = (e: MouseEvent) =>
+    [(e.offsetX - (spec.center ? left : 0)) / scale, (e.offsetY - (spec.center ? top : 0)) / scale] as const;
+  canvas.onmousemove = (e) => {
+    if (spec.move) {
+      spec.move(...local(e));
+      paint();
+    }
+  };
+  canvas.onclick = (e) => {
+    const [x, y] = local(e);
+    if (x < 0 || x >= w || y < 0 || y >= h) return spec.close();
+    spec.pick(x, y);
+    paint();
+  };
+  canvas.onwheel = (e) => {
+    e.preventDefault();
+    spec.wheel?.(e.deltaY);
+    paint();
+  };
+  let from = 0;
+  canvas.ontouchstart = (e) => {
+    from = e.touches[0].clientY;
+  };
+  canvas.ontouchmove = (e) => {
+    const y = e.touches[0].clientY;
+    if (Math.abs(from - y) > 18) {
+      spec.wheel?.(from - y);
+      from = y;
+      paint();
+    }
+  };
+  paint();
+  return {
+    paint,
+    remove: () => {
+      listeners.abort();
+      canvas.remove();
+    },
+  };
+}
+
+export function panel(c: CanvasRenderingContext2D, w: number, h: number, bg: string, border: string) {
+  c.fillStyle = bg;
+  c.strokeStyle = border;
+  c.beginPath();
+  c.roundRect(1, 1, w - 2, h - 2, 10);
+  c.fill();
+  c.stroke();
+  c.textBaseline = 'middle';
+  c.font = '14px system-ui, sans-serif';
+}

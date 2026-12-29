@@ -1,28 +1,6 @@
-import { Element, Brush, ElementConfig } from 'muser';
+import { Brush } from 'muser';
 import { Styled, theme } from './theme';
-
-abstract class Control<T extends Styled> extends Element<T> {
-  state = { hover: false };
-  constructor(config: ElementConfig = {}) {
-    super({ alpha: true, ...config });
-  }
-  abstract activate(): void;
-  created() {
-    this.addEventListener('in', () => {
-      if (this.props.disabled) return;
-      this.changeCursor('pointer');
-      void this.setState({ hover: true });
-    });
-    this.addEventListener('out', () => {
-      this.changeCursor('default');
-      void this.setState({ hover: false });
-    });
-    this.addEventListener('click', ({ event }) => {
-      event.stopPropagation();
-      if (!this.props.disabled) this.activate();
-    });
-  }
-}
+import { Interactive as Control } from './focus';
 
 export interface ButtonProps extends Styled {
   text: string;
@@ -38,7 +16,7 @@ export class Button extends Control<ButtonProps> {
       const { width: w, height: h } = this.config;
       const t = theme(this.props);
       const outline = this.props.variant === 'outline';
-      const hover = this.state.hover && !this.props.disabled;
+      const hover = (this.state.hover || this.state.focused) && !this.props.disabled;
       const alpha = this.props.disabled ? 0.48 : 1;
       b.circleRect([1, 1, w - 2, h - 2, 8], {
         fillStyle: outline ? (hover ? t.soft : t.surface) : hover ? t.hover : t.accent,
@@ -71,7 +49,7 @@ export class Checkbox extends Control<ToggleProps> {
       const color = this.props.disabled ? t.muted : t.accent;
       b.circleRect([1, 1, this.config.width - 2, this.config.height - 2, 4], {
         fillStyle: checked ? color : t.surface,
-        strokeStyle: checked || this.state.hover ? color : t.border,
+        strokeStyle: checked || this.state.hover || this.state.focused ? color : t.border,
         lineWidth: 1.5 * this.PR,
       });
       if (checked)
@@ -126,7 +104,7 @@ export class Link extends Control<LinkProps> {
       const mid = this.config.height / 2;
       const font = t.font;
       b.text(this.props.text, [0, mid, this.config.width], { font, textBaseline: 'middle', fillStyle: color });
-      if (this.state.hover)
+      if (this.state.hover || this.state.focused)
         b.line([0, mid + 9, Math.min(this.config.width, b.measure(this.props.text, { font })), mid + 9], {
           strokeStyle: color,
         });

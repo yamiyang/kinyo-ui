@@ -20,6 +20,7 @@ export const defaultTheme: Readonly<Theme> = Object.freeze({
   font: '500 13pr system-ui, sans-serif',
 });
 export interface Styled {
+  onFocusVisible?: () => void;
   theme?: Partial<Theme>;
   disabled?: boolean;
 }
