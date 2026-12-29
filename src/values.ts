@@ -1,4 +1,3 @@
-import { ink, stringTrack } from './ink';
 import { Brush } from 'muser';
 import { Styled, theme } from './theme';
 import { Drag } from './drag';
@@ -99,37 +98,18 @@ export abstract class RangeControl<P extends NumericProps = NumericProps> extend
   }
 }
 export class Slider extends RangeControl {
-  created() {
-    super.created();
-    this.followPointer();
-  }
   render() {
     return (b: Brush) => {
       const t = theme(this.props),
         w = this.config.width - 20,
         y = this.config.height / 2;
-      const x = w * this.position();
-      const dragging = this.drag.active;
-      const glow = this.spring('hover', this.state.hover || this.state.focused ? 1 : 0);
-      const at = this.pointer ?? { x: x + 10, y };
-      const focus = this.spring('focus', dragging ? x : at.x - 10, 34, dragging);
-      const bend = this.spring(
-        'bend',
-        dragging ? Math.max(-0.8, Math.min(0.8, (y - at.y) / 10)) : this.state.hover ? 1 : 0,
-        24
-      );
-      const wake = Math.tanh((x - w * this.spring('trail', this.ratio, 14)) / 26);
-      let thumbY = y;
-      if (this.animated && (bend || wake)) {
-        ink(b.ctx, this.PR, (c) => {
-          thumbY = stringTrack(c, w, y, x, focus, bend, wake, t.accent, t.border);
-        });
-      } else {
-        b.circleRect([10, y - 3, w, 6, 3], { fillStyle: t.border });
-        if (x > 0) b.circleRect([10, y - 3, x, 6, 3], { fillStyle: t.accent });
-      }
-      if (glow) b.circle([x + 10, thumbY, 8 + 4 * glow], { fillStyle: t.accent, globalAlpha: 0.15 * glow });
-      b.circle([x + 10, thumbY, 7], { fillStyle: t.surface, strokeStyle: t.accent, lineWidth: this.PR * 2.4 });
+      const x = w * this.ratio;
+      const active = !this.props.disabled && (this.state.focused || this.drag.active);
+      const radius = this.spring('thumb', this.drag.active ? 8 : this.state.hover ? 7.5 : 7, 40);
+      b.circleRect([10, y - 3, w, 6, 3], { fillStyle: t.border });
+      if (x > 0) b.circleRect([10, y - 3, x, 6, 3], { fillStyle: t.accent });
+      if (active) b.circle([x + 10, y, 11], { fillStyle: t.accent, globalAlpha: 0.12 });
+      b.circle([x + 10, y, radius], { fillStyle: t.surface, strokeStyle: t.accent, lineWidth: this.PR * 2.4 });
     };
   }
 }

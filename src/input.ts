@@ -1,4 +1,3 @@
-import { ink, ridge } from './ink';
 import { Brush } from 'muser';
 import { Interactive, bounds } from './focus';
 import { Styled, theme } from './theme';
@@ -22,6 +21,15 @@ export class Input extends Interactive<InputProps> {
   private editor?: HTMLTextAreaElement;
   private blink?: number;
   private lit = true;
+  private showCaret() {
+    if (!this.editor) return;
+    this.lit = true;
+    window.clearInterval(this.blink);
+    this.blink = window.setInterval(() => {
+      this.lit = !this.lit;
+      this.invalidate();
+    }, 530);
+  }
   private composing = false;
   private shift = 0;
   private top = 0;
@@ -63,7 +71,6 @@ export class Input extends Interactive<InputProps> {
   }
   created() {
     super.created();
-    this.followPointer();
     this.addEventListener('dblclick', () => {
       this.editor?.select();
       this.invalidate();
@@ -74,6 +81,7 @@ export class Input extends Interactive<InputProps> {
     if (!e) return;
     const at = this.point(x, y);
     e.setSelectionRange(at, at);
+    this.showCaret();
     this.drag?.abort();
     const drag = (this.drag = new AbortController());
     window.addEventListener(
@@ -149,22 +157,17 @@ export class Input extends Interactive<InputProps> {
     };
     e.oninput = () => {
       if (!this.multiline && e.value.includes('\n')) e.value = e.value.replace(/\n/g, '');
-      this.lit = true;
-      this.impulse('type');
+      this.showCaret();
       this.props.onChange(e.value);
       this.invalidate();
     };
     e.onselect = e.onkeyup = () => {
-      this.lit = true;
+      this.showCaret();
       this.invalidate();
     };
     e.focus({ preventScroll: true });
     e.setSelectionRange(e.value.length, e.value.length);
-    this.lit = true;
-    this.blink = window.setInterval(() => {
-      this.lit = !this.lit;
-      this.invalidate();
-    }, 530);
+    this.showCaret();
   }
   render() {
     return (b: Brush) => {
@@ -195,12 +198,6 @@ export class Input extends Interactive<InputProps> {
         strokeStyle: stroke,
         lineWidth: (focused ? 1.7 : 1) * this.PR,
       });
-      const cursor = 13 + dx - this.shift;
-      const aim = this.spring('ridge', focused ? cursor : this.pointer?.x ?? w / 2, 35);
-      const power = this.spring('power', focused ? 1 : this.state.hover ? 0.75 : 0, 22);
-      const kick = 1 - this.spring('type', 1, 17);
-      const animated = this.animated;
-      if (animated && power) ink(b.ctx, this.PR, (c) => ridge(c, w, h, aim, power, stroke, kick));
       const ctx = b.ctx;
       ctx.save();
       ctx.beginPath();
@@ -216,15 +213,7 @@ export class Input extends Interactive<InputProps> {
         if (start < end && end > offset && start <= offset + text.length) {
           const x1 = this.width(text.slice(0, Math.max(start - offset, 0))),
             x2 = this.width(text.slice(0, end - offset));
-          if (animated) {
-            const left = tx + x1,
-              right = tx + x2;
-            // A single brush stroke follows the real selection endpoints.
-            b.circleRect([left, y - 10, right - left, 21, 4], { fillStyle: t.soft });
-            b.line([left, y + 9, right, y + 9], { strokeStyle: t.accent, lineWidth: 1.5 * this.PR });
-            b.circle([left, y + 9, 2], { fillStyle: t.accent });
-            b.circle([right, y + 9, 2], { fillStyle: t.accent });
-          } else b.rect([tx + x1, y - 9, x2 - x1, 19], { fillStyle: t.soft });
+          b.rect([tx + x1, y - 9, x2 - x1, 19], { fillStyle: t.accent, globalAlpha: 0.18 });
         }
         b.text(this.display(text), [tx, y], {
           font: t.font,
@@ -236,16 +225,6 @@ export class Input extends Interactive<InputProps> {
         const r = bounds(this);
         editor.style.left = Math.round(r.x + tx + dx) + 'px';
         editor.style.top = Math.round(r.y + ty(row)) + 'px';
-        if (animated && start === end && kick > 0.001) {
-          for (let i = 0; i < 7; i++) {
-            const a = i * 2.4,
-              dist = (1 - kick) * (9 + i);
-            b.circle([cursor + Math.cos(a) * dist, ty(row) + 7 + Math.sin(a) * dist, 1 + kick], {
-              fillStyle: t.accent,
-              globalAlpha: kick * 0.65,
-            });
-          }
-        }
         if (start === end && (this.lit || this.composing))
           b.rect([tx + dx, ty(row) - 9, 1.5, 18], { fillStyle: t.accent });
       }

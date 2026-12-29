@@ -96,14 +96,6 @@ export abstract class Interactive<P extends Styled> extends MotionElement<P> {
   constructor(config: ElementConfig = {}) {
     super({ alpha: true, ...config });
   }
-  protected pointer?: { x: number; y: number };
-  protected followPointer() {
-    this.addEventListener('mousemove', ({ x, y }) => {
-      if (!this.animated) return;
-      this.pointer = { x, y };
-      this.invalidate();
-    });
-  }
   created() {
     let root: Element = this;
     while (root.view.parent) root = root.view.parent;

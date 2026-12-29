@@ -1,4 +1,3 @@
-import { ink, ridge } from './ink';
 import { Brush } from 'muser';
 import { Interactive } from './focus';
 import { Styled, theme } from './theme';
@@ -30,10 +29,6 @@ export interface TimePickerProps extends Styled {
 class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> extends Interactive<P> {
   protected get items(): readonly Option[] {
     return 'options' in this.props ? this.props.options : [];
-  }
-  created() {
-    super.created();
-    this.followPointer();
   }
   private popup?: ReturnType<typeof showPopup>;
   private highlight = 0;
@@ -105,8 +100,6 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
       h = Math.min(7, items.length) * step + 12;
     const index = (y: number) => this.top + Math.floor((y - 6) / step);
     const t = theme(this.props);
-    this.impulse('row', this.highlight - this.top);
-    this.impulse('reveal');
     this.popup = showPopup(this, {
       width: w,
       height: h,
@@ -121,41 +114,12 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
         this.top = Math.max(0, Math.min(items.length - 7, this.top + Math.sign(delta)));
       },
       draw: (c) => {
-        const reveal = this.spring('reveal', 1, 37);
-        const row = this.spring('row', this.highlight - this.top, 32);
-        const center = 6 + step * (row + 0.5);
-        if (reveal < 1) {
-          c.beginPath();
-          c.roundRect(0, 0, w, step + (h - step) * reveal, 10);
-          c.clip();
-        }
         panel(c, w, h, t.surface, t.border);
         c.font = font;
-        const fluid = this.animated;
-        if (fluid && items[this.highlight] && !items[this.highlight].disabled) {
-          const pull = Math.min(1, Math.abs(this.highlight - this.top - row));
-          const dy = step / 2 + 5 * pull;
-          c.save();
-          c.beginPath();
-          c.rect(4, 4, w - 8, h - 8);
-          c.clip();
-          c.fillStyle = t.soft;
-          c.beginPath();
-          c.roundRect(6, center - dy, w - 12, dy * 2, 9);
-          c.fill();
-          // Pin the leading edge of the highlight to the approaching row.
-          c.fillStyle = t.accent;
-          c.beginPath();
-          c.moveTo(6, center - dy);
-          c.bezierCurveTo(6, center - 9, 12, center - 9, 12, center);
-          c.bezierCurveTo(12, center + 9, 6, center + 9, 6, center + dy);
-          c.fill();
-          c.restore();
-        }
         items.slice(this.top, this.top + 7).forEach((o, j) => {
           const y = 6 + j * step,
             selected = this.selected(o.value);
-          if (!fluid && this.top + j === this.highlight && !o.disabled) {
+          if (this.top + j === this.highlight && !o.disabled) {
             c.fillStyle = t.soft;
             c.beginPath();
             c.roundRect(6, y, w - 12, step, 6);
@@ -163,8 +127,7 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
           }
           c.fillStyle = o.disabled ? t.muted : selected ? t.accent : t.text;
           c.globalAlpha = o.disabled ? 0.55 : 1;
-          const offset = fluid && !o.disabled ? 9 * Math.max(0, 1 - Math.abs(j - row)) ** 2 : 0;
-          c.fillText(o.label, 15 + offset, y + step / 2, w - 48 - offset);
+          c.fillText(o.label, 15, y + step / 2, w - 48);
           if (selected) c.fillText('✓', w - 27, y + step / 2);
           c.globalAlpha = 1;
         });
@@ -185,7 +148,7 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
         .map(option)
         .filter((o) => this.selected(o.value))
         .map((o) => o.label);
-      const open = this.spring('arrow', this.popup ? 1 : 0, 21);
+      const open = this.spring('arrow', this.popup ? 1 : 0, 38);
       const sign = 1 - 2 * open;
       const outline = this.state.focused || this.state.hover ? t.accent : t.border;
       b.circleRect([1, 1, w - 2, h - 2, 8], {
@@ -204,26 +167,13 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
           textBaseline: 'middle',
         }
       );
-      const focus = this.spring('ridge', this.popup ? w - 19 : this.pointer?.x ?? w / 2, 30);
-      const active = this.spring('hover', this.popup ? 1 : this.state.hover ? 0.75 : 0);
-      if (this.animated && active) {
-        ink(b.ctx, this.PR, (c) => ridge(c, w, h, focus, active, t.accent));
-        for (let i = -3; i <= 3; i++) {
-          const radius = 1.1 + 0.45 * active * (1 - Math.abs(i) / 4);
-          b.circle(
-            [w - 19 + i * (2.55 + Math.sin(open * Math.PI)), h / 2 + sign * (3 - Math.abs(i) * 1.9), radius],
-            { fillStyle: t.accent }
-          );
-        }
-      } else {
-        b.lines(
-          [
-            [w - 24, h / 2 - 2 * sign, w - 19, h / 2 + 3 * sign],
-            [w - 19, h / 2 + 3 * sign, w - 14, h / 2 - 2 * sign],
-          ],
-          { strokeStyle: t.muted, lineCap: 'round', lineWidth: this.PR * 1.6 }
-        );
-      }
+      b.lines(
+        [
+          [w - 24, h / 2 - 2 * sign, w - 19, h / 2 + 3 * sign],
+          [w - 19, h / 2 + 3 * sign, w - 14, h / 2 - 2 * sign],
+        ],
+        { strokeStyle: t.muted, lineCap: 'round', lineWidth: this.PR * 1.6 }
+      );
       this.popup?.paint();
     };
   }
@@ -275,8 +225,6 @@ abstract class Group extends Interactive<ChoiceProps> {
             b.circleRect(highlight, { fillStyle: magnetic ? t.accent : t.surface });
           } else {
             b.rect([left, h - 2, right - left, 2], { fillStyle: t.accent });
-            const lift = Math.min(1, Math.abs(lead - trail) * 2);
-            if (lift) ink(b.ctx, this.PR, (c) => ridge(c, w, h, (lead + 0.5) * width, lift, t.accent));
           }
         }
       }
@@ -292,14 +240,6 @@ abstract class Group extends Interactive<ChoiceProps> {
             });
             const dot = this.spring('radio' + i, selected ? 1 : 0, 30);
             if (dot) b.circle([x + 11, h / 2, 4.5 * dot], { fillStyle: t.accent });
-            if (dot > 0 && dot < 1)
-              for (let j = 0; j < 5; j++) {
-                const a = 2 * Math.PI * (dot * 0.35 + j / 5);
-                const r = 9 * (1 - dot);
-                b.circle([x + 11 + Math.cos(a) * r, h / 2 + Math.sin(a) * r, 1.6 * Math.sin(dot * Math.PI)], {
-                  fillStyle: t.accent,
-                });
-              }
           }
           const radio = this.kind === 'radio';
           b.text(label, [x + (radio ? 26 : width / 2), h / 2, width - (radio ? 29 : 9)], {

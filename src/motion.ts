@@ -24,11 +24,6 @@ export abstract class MotionElement<P extends Styled> extends Element<P> {
     });
   }
 
-  protected impulse(name: string, from = 0) {
-    this.tracks.set(name, { value: from, speed: 0, time: performance.now(), target: from });
-    this.invalidate();
-  }
-
   protected get animated() {
     return (
       this.props.motion !== false &&
