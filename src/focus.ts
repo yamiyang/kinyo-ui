@@ -1,0 +1,154 @@
+import { Element, ElementConfig } from 'muser';
+import { Styled } from './theme';
+
+export function bounds(node: Element) {
+  let x = 0,
+    y = 0,
+    current = node;
+  while (current.view.parent) {
+    const parent: Element = current.view.parent;
+    const place = parent.view.placements.find((p) => p.child === current);
+    if (place) {
+      x += place.x;
+      y += place.y;
+    }
+    current = parent;
+  }
+  const canvas = current.canvas as HTMLCanvasElement;
+  const box = canvas.getBoundingClientRect();
+  const sx = box.width / current.config.width,
+    sy = box.height / current.config.height;
+  return {
+    x: box.left + x * sx,
+    y: box.top + y * sy,
+    width: node.config.width * sx,
+    height: node.config.height * sy,
+    canvas,
+  };
+}
+const hosts = new WeakMap<HTMLCanvasElement, FocusHost>();
+class FocusHost {
+  active?: Interactive<Styled>;
+  members = new Set<Interactive<Styled>>();
+  constructor(readonly canvas: HTMLCanvasElement, readonly root: Element) {
+    if (!canvas.hasAttribute('tabindex')) canvas.tabIndex = 0;
+    canvas.addEventListener('keydown', this.handle);
+    canvas.addEventListener('blur', this.leave);
+    canvas.addEventListener('mousedown', this.clear, true);
+  }
+  clear = (event: MouseEvent) => {
+    if (this.active) {
+      const { x, y, width, height } = bounds(this.active);
+      if (event.clientX >= x && event.clientX < x + width && event.clientY >= y && event.clientY < y + height)
+        return;
+    }
+    this.focus();
+  };
+  leave = () => {
+    if (!this.active?.editing) this.focus();
+  };
+  focus(next?: Interactive<Styled>) {
+    if (this.active === next) return;
+    const old = this.active;
+    this.active = next;
+    old?.focusChanged(false);
+    next?.focusChanged(true);
+  }
+  handle = (event: KeyboardEvent) => {
+    if (event.key === 'Tab') {
+      const items: Interactive<Styled>[] = [];
+      const walk = (node: Element) => {
+        if (node instanceof Interactive && !node.props.disabled && !node.disposed) items.push(node);
+        for (const p of node.view.placements) walk(p.child);
+      };
+      walk(this.root);
+      const start = this.active ? items.indexOf(this.active) : event.shiftKey ? items.length : -1;
+      const next = items[start + (event.shiftKey ? -1 : 1)];
+      this.focus(next);
+      if (next) {
+        event.preventDefault();
+        if (!next.editing) this.canvas.focus({ preventScroll: true });
+        next.props.onFocusVisible?.();
+      }
+    } else if (this.active && !this.active.props.disabled) {
+      this.active.key(event);
+    }
+  };
+  remove(item: Interactive<Styled>) {
+    if (this.active === item) this.focus();
+    this.members.delete(item);
+    if (!this.members.size) {
+      this.canvas.removeEventListener('keydown', this.handle);
+      this.canvas.removeEventListener('blur', this.leave);
+      this.canvas.removeEventListener('mousedown', this.clear, true);
+      hosts.delete(this.canvas);
+    }
+  }
+}
+export function blurUI(canvas: HTMLCanvasElement) {
+  hosts.get(canvas)?.focus();
+}
+export abstract class Interactive<P extends Styled> extends Element<P> {
+  state = { hover: false, focused: false, revision: 0 };
+  host?: FocusHost;
+  editing = false;
+  cursor = 'pointer';
+  constructor(config: ElementConfig = {}) {
+    super({ alpha: true, ...config });
+  }
+  created() {
+    let root: Element = this;
+    while (root.view.parent) root = root.view.parent;
+    if (typeof HTMLCanvasElement !== 'undefined' && root.canvas instanceof HTMLCanvasElement) {
+      const c = root.canvas;
+      this.host = hosts.get(c) ?? new FocusHost(c, root);
+      hosts.set(c, this.host);
+      this.host.members.add(this);
+    }
+    this.addEventListener('in', () => {
+      if (!this.props.disabled) {
+        this.changeCursor(this.cursor);
+        void this.setState({ hover: true });
+      }
+    });
+    this.addEventListener('out', () => {
+      this.changeCursor('default');
+      void this.setState({ hover: false });
+    });
+    this.addEventListener('mousedown', ({ event, x, y }) => {
+      if (this.props.disabled || (event as MouseEvent).button !== 0) return;
+      event.preventDefault();
+      this.focus();
+      this.press(x, y, event as MouseEvent);
+    });
+    this.addEventListener('click', ({ event, x, y }) => {
+      event.stopPropagation();
+      if (this.props.disabled) return;
+      if (this.host?.active !== this) this.focus();
+      this.activate(x, y);
+    });
+  }
+  focus() {
+    if (this.props.disabled || !this.host) return;
+    if (!this.editing) this.host.canvas.focus({ preventScroll: true });
+    this.host.focus(this);
+  }
+  focusChanged(focused: boolean) {
+    void this.setState({ focused });
+  }
+  press(_x: number, _y: number, _event: MouseEvent) {}
+  abstract activate(x: number, y: number): void;
+  key(e: KeyboardEvent) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      this.activate(this.config.width / 2, this.config.height / 2);
+    }
+    if (e.key === 'Escape') this.host?.focus();
+  }
+  invalidate() {
+    void this.setState({ revision: this.state.revision + 1 });
+  }
+  destroyed() {
+    this.host?.remove(this);
+  }
+}
