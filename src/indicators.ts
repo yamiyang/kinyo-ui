@@ -1,3 +1,4 @@
+import { brushLabel } from 'muser-text';
 import { MotionElement } from './motion';
 import { Element, Brush, ElementConfig } from 'muser';
 import { Styled, theme } from './theme';
@@ -18,7 +19,11 @@ export class Badge extends Element<BadgeProps> {
       const ink = this.props.color ?? t.accent;
       b.circleRect([0, 0, w, h, h / 2], { fillStyle: this.props.background ?? t.soft });
       b.circle([11, h / 2, 3], { fillStyle: ink });
-      b.text(this.props.text, [19, h / 2, w - 24], { font: t.font, fillStyle: ink, textBaseline: 'middle' });
+      brushLabel(b, this.PR, this.props.text, [19, h / 2, w - 24], {
+        font: t.font,
+        fillStyle: ink,
+        textBaseline: 'middle',
+      });
     };
   }
 }
@@ -36,7 +41,11 @@ export class Progress extends MotionElement<ProgressProps> {
       const { width: w, height: h } = this.config;
       const t = theme(this.props);
       const max = this.props.max ?? 1;
-      const ratio = this.spring('progress', max > 0 ? Math.min(1, Math.max(0, this.props.value / max)) : 0, 18);
+      const ratio = this.spring(
+        'progress',
+        max > 0 ? Math.min(1, Math.max(0, this.props.value / max)) : 0,
+        18
+      );
       b.circleRect([0, 0, w, h, h / 2], { fillStyle: t.soft });
       if (ratio > 0) b.circleRect([0, 0, w * ratio, h, h / 2], { fillStyle: this.props.color ?? t.accent });
     };

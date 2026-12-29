@@ -1,3 +1,4 @@
+import { brushLabel, drawText } from 'muser-text';
 import { Brush } from 'muser';
 import { Interactive } from './focus';
 import { Styled, theme } from './theme';
@@ -173,8 +174,8 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
           const clearance = Math.min(y + step / 2 - y0, y0 + visible - y - step / 2);
           if (clearance <= 9) return;
           c.globalAlpha = (o.disabled ? 0.55 : 1) * Math.min(1, (clearance - 9) / 9);
-          c.fillText(o.label, 15, y + step / 2, w - 48);
-          if (selected) c.fillText('✓', w - 27, y + step / 2);
+          drawText(c, o.label, 15, y + step / 2, w - 48);
+          if (selected) drawText(c, '✓', w - 27, y + step / 2);
           c.globalAlpha = 1;
         });
         if (items.length > 7) {
@@ -202,7 +203,9 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
         strokeStyle: outline,
         lineWidth: this.PR,
       });
-      b.text(
+      brushLabel(
+        b,
+        this.PR,
         labels.join(this.props.locale === 'en' ? ', ' : '、') ||
           this.props.placeholder ||
           (this.props.locale === 'en' ? 'Choose an option' : '请选择'),
@@ -240,8 +243,9 @@ abstract class Group extends Interactive<ChoiceProps> {
       e.preventDefault();
       const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
       this.props.onChange(
-        options[(options.findIndex((o) => o.value === this.props.value) + options.length + step) % options.length]
-          .value
+        options[
+          (options.findIndex((o) => o.value === this.props.value) + options.length + step) % options.length
+        ].value
       );
     } else super.key(e);
   }
@@ -288,7 +292,7 @@ abstract class Group extends Interactive<ChoiceProps> {
             if (dot) b.circle([x + 11, h / 2, 4.5 * dot], { fillStyle: t.accent });
           }
           const radio = this.kind === 'radio';
-          b.text(label, [x + (radio ? 26 : width / 2), h / 2, width - (radio ? 29 : 9)], {
+          brushLabel(b, this.PR, label, [x + (radio ? 26 : width / 2), h / 2, width - (radio ? 29 : 9)], {
             font: t.font,
             fillStyle: ink ?? color,
             textBaseline: 'middle',

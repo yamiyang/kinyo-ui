@@ -1,3 +1,4 @@
+import { brushLabel } from 'muser-text';
 import { Brush } from 'muser';
 import { Styled, theme } from './theme';
 import { Interactive as Control } from './focus';
@@ -45,7 +46,7 @@ export class Button extends Control<ButtonProps> {
       });
       if (heat) b.circleRect(rect, { fillStyle: outline ? t.soft : t.hover, globalAlpha: alpha * heat });
       if (pressed) b.circleRect(rect, { fillStyle: t.text, globalAlpha: 0.13 });
-      b.text(this.props.text, [w / 2, h / 2, w - 16], {
+      brushLabel(b, this.PR, this.props.text, [w / 2, h / 2, w - 16], {
         font: t.font,
         fillStyle: outline ? t.text : t.surface,
         textAlign: 'center',
@@ -122,9 +123,13 @@ export class Link extends Control<LinkProps> {
       const color = this.props.disabled ? t.muted : t.accent;
       const mid = this.config.height / 2;
       const font = t.font;
-      b.text(this.props.text, [0, mid, this.config.width], { font, textBaseline: 'middle', fillStyle: color });
+      const labelWidth = brushLabel(b, this.PR, this.props.text, [0, mid, this.config.width], {
+        font,
+        textBaseline: 'middle',
+        fillStyle: color,
+      });
       if (this.state.hover || this.state.focused)
-        b.line([0, mid + 9, Math.min(this.config.width, b.measure(this.props.text, { font })), mid + 9], {
+        b.line([0, mid + 9, labelWidth, mid + 9], {
           strokeStyle: color,
         });
     };

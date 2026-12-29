@@ -1,3 +1,4 @@
+import { drawText } from 'muser-text';
 import { Brush } from 'muser';
 import { Styled, theme, Theme } from './theme';
 import { Drag } from './drag';
@@ -96,7 +97,7 @@ export class WaveSlider extends RangeControl<WaveSliderProps> {
       c.stroke();
       pin(c, x, y, t, strength);
       c.fillStyle = t.text;
-      c.fillText(Math.round(progress * 100) + '%', Math.max(25, Math.min(w - 25, x)), h - 11);
+      drawText(c, Math.round(progress * 100) + '%', Math.max(25, Math.min(w - 25, x)), h - 11);
       if (Math.abs(lag - progress) > 0.001) {
         c.globalAlpha *= 0.18;
         dot(c, 10 + (w - 20) * lag, y, 6, t.accent);
@@ -152,11 +153,11 @@ export class OrbitDial extends RangeControl {
       c.fillStyle = t.text;
       c.font = '650 ' + r * 0.6 + 'px system-ui';
       const reading = this.min + Math.round((value * (this.max - this.min)) / this.step) * this.step;
-      c.fillText(String(+Math.min(reading, this.max).toPrecision(6)), 0, 0, r * 1.38);
+      drawText(c, String(+Math.min(reading, this.max).toPrecision(6)), 0, 0, r * 1.38);
       c.font = '500 10px monospace';
       c.fillStyle = t.muted;
-      c.fillText(String(this.min), -r * 0.69, r * 1.1, r * 0.75);
-      c.fillText(String(this.max), r * 0.69, r * 1.1, r * 0.75);
+      drawText(c, String(this.min), -r * 0.69, r * 1.1, r * 0.75);
+      drawText(c, String(this.max), r * 0.69, r * 1.1, r * 0.75);
     });
   }
 }
@@ -181,7 +182,10 @@ export class FieldPad extends Interactive<FieldPadProps> {
     this.drag.start(x, y);
   }
   activate(x: number, y: number) {
-    this.choose((x - 12) / Math.max(1, this.config.width - 24), (y - 12) / Math.max(1, this.config.height - 24));
+    this.choose(
+      (x - 12) / Math.max(1, this.config.width - 24),
+      (y - 12) / Math.max(1, this.config.height - 24)
+    );
   }
   private choose(x: number, y: number) {
     x = +clamp(x).toFixed(3);
@@ -248,7 +252,7 @@ export class FieldPad extends Interactive<FieldPadProps> {
       c.roundRect(labelX, h - 31, 89, 21, 6);
       c.fill();
       c.fillStyle = t.text;
-      c.fillText(clamp(x).toFixed(2) + '  ' + clamp(y).toFixed(2), labelX + 44, h - 20);
+      drawText(c, clamp(x).toFixed(2) + '  ' + clamp(y).toFixed(2), labelX + 44, h - 20);
     });
   }
 }
@@ -282,13 +286,16 @@ export class LiquidGauge extends RangeControl {
       c.font = '700 ' + r * 0.53 + 'px system-ui';
       const label = Math.round(progress * 100) + '%';
       c.fillStyle = t.text;
-      c.fillText(label, 0, 0);
+      drawText(c, label, 0, 0);
       for (const back of [true, false]) {
         c.beginPath();
         c.moveTo(-r, r);
         for (let x = -r; x <= r + 1; x++) {
           const a = (x / r) * (back ? 4 : 3) + phase * (back ? -1 : 1);
-          c.lineTo(x, level + amplitude * (Math.sin(a) + 0.25 * Math.sin(2 * a)) - (back ? amplitude * 0.6 : 0));
+          c.lineTo(
+            x,
+            level + amplitude * (Math.sin(a) + 0.25 * Math.sin(2 * a)) - (back ? amplitude * 0.6 : 0)
+          );
         }
         c.lineTo(r, r);
         c.closePath();
@@ -302,7 +309,7 @@ export class LiquidGauge extends RangeControl {
         c.fill();
         if (!back) {
           c.fillStyle = '#fff';
-          c.fillText(label, 0, 0);
+          drawText(c, label, 0, 0);
           c.globalAlpha *= 0.4;
           for (let i = 0; i < 9; i++) {
             dot(
@@ -345,7 +352,8 @@ export class SpectrumPicker extends RangeControl {
       dot(c, px, h * 0.39, 10, t.surface);
       dot(c, px, h * 0.39, 7, hue(progress));
       c.fillStyle = t.text;
-      c.fillText(
+      drawText(
+        c,
         Math.round(this.min + progress * (this.max - this.min)) + '°',
         Math.max(23, Math.min(w - 23, px)),
         h - 11

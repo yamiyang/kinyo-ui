@@ -1,3 +1,4 @@
+import { brushLabel, drawText } from 'muser-text';
 import { Brush } from 'muser';
 import { Styled, theme } from './theme';
 import { Drag } from './drag';
@@ -64,7 +65,7 @@ export class InputNumber extends Numeric {
       for (const x of [40, w - 40]) b.rect([x, 2, 1, h - 4], { fillStyle: t.border });
       const p = this.props.value;
       for (const [i, label] of ['−', String(p), '+'].entries())
-        b.text(label, [[20, w / 2, w - 20][i], h / 2], {
+        brushLabel(b, this.PR, label, [[20, w / 2, w - 20][i], h / 2], {
           textAlign: 'center',
           textBaseline: 'middle',
           font: i === 1 ? t.font : '18pr system-ui',
@@ -109,7 +110,11 @@ export class Slider extends RangeControl {
       b.circleRect([10, y - 3, w, 6, 3], { fillStyle: t.border });
       if (x > 0) b.circleRect([10, y - 3, x, 6, 3], { fillStyle: t.accent });
       if (active) b.circle([x + 10, y, 11], { fillStyle: t.accent, globalAlpha: 0.12 });
-      b.circle([x + 10, y, radius], { fillStyle: t.surface, strokeStyle: t.accent, lineWidth: this.PR * 2.4 });
+      b.circle([x + 10, y, radius], {
+        fillStyle: t.surface,
+        strokeStyle: t.accent,
+        lineWidth: this.PR * 2.4,
+      });
     };
   }
 }
@@ -125,7 +130,7 @@ export class Rate extends Numeric {
       const t = theme(this.props),
         w = this.config.width / this.max;
       for (let i = 0; i < this.max; i++)
-        b.text('★', [w * (i + 0.5), this.config.height / 2], {
+        brushLabel(b, this.PR, '★', [w * (i + 0.5), this.config.height / 2], {
           font: Math.min(w - 3, this.config.height - 4) + 'pr system-ui',
           textAlign: 'center',
           textBaseline: 'middle',
@@ -159,7 +164,7 @@ export class Pagination extends Numeric<PageProps> {
       ['‹', ...pages, '›'].forEach((v, i) => {
         const active = this.props.value === v;
         if (active) b.circleRect([w * i + 2, 2, w - 4, h - 4, 7], { fillStyle: t.accent });
-        b.text(String(v), [(i + 0.5) * w, h / 2], {
+        brushLabel(b, this.PR, String(v), [(i + 0.5) * w, h / 2], {
           textBaseline: 'middle',
           textAlign: 'center',
           font: typeof v === 'number' ? t.font : '21pr system-ui',
@@ -209,7 +214,9 @@ export interface DatePickerProps extends Styled {
   placeholder?: string;
 }
 const iso = (d: Date) =>
-  [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join(
+    '-'
+  );
 export class DatePicker extends Interactive<DatePickerProps> {
   private popup?: ReturnType<typeof showPopup>;
   private date = new Date();
@@ -267,14 +274,14 @@ export class DatePicker extends Interactive<DatePickerProps> {
         const month = english
           ? this.date.toLocaleDateString('en', { month: 'long', year: 'numeric' })
           : this.date.getFullYear() + ' 年 ' + (this.date.getMonth() + 1) + ' 月';
-        c.fillText(month, 142, 24, 180);
+        drawText(c, month, 142, 24, 180);
         c.font = '20px system-ui';
-        c.fillText('‹', 24, 24);
-        c.fillText('›', 260, 24);
+        drawText(c, '‹', 24, 24);
+        drawText(c, '›', 260, 24);
         c.fillStyle = t.muted;
         c.font = '12px system-ui';
-        (english ? ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] : Array.from('一二三四五六日')).forEach((d, i) =>
-          c.fillText(d, 28 + i * 38, 57)
+        (english ? ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] : Array.from('一二三四五六日')).forEach(
+          (d, i) => drawText(c, d, 28 + i * 38, 57)
         );
         for (let i = 0; i < 42; i++) {
           const d = day(i),
@@ -288,7 +295,7 @@ export class DatePicker extends Interactive<DatePickerProps> {
             c.fill();
           }
           c.fillStyle = active ? t.surface : d.getMonth() === this.date.getMonth() ? t.text : t.border;
-          c.fillText(String(d.getDate()), x, y);
+          drawText(c, String(d.getDate()), x, y);
         }
       },
     });
@@ -302,9 +309,13 @@ export class DatePicker extends Interactive<DatePickerProps> {
         strokeStyle: this.state.focused ? t.accent : t.border,
         lineWidth: this.PR,
       });
-      b.text(
-        this.props.value || this.props.placeholder || (this.props.locale === 'en' ? 'Choose a date' : '选择日期'),
-        [13, h / 2],
+      brushLabel(
+        b,
+        this.PR,
+        this.props.value ||
+          this.props.placeholder ||
+          (this.props.locale === 'en' ? 'Choose a date' : '选择日期'),
+        [13, h / 2, w - 44],
         {
           fillStyle: this.props.value ? t.text : t.muted,
           font: t.font,

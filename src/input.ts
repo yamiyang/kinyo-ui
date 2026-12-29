@@ -1,3 +1,4 @@
+import { layoutText, brushMeasure, brushLabel } from 'muser-text';
 import { Brush } from 'muser';
 import { Interactive, bounds } from './focus';
 import { Styled, theme } from './theme';
@@ -13,7 +14,7 @@ export interface InputProps extends Styled {
   onSubmit?: (value: string) => void;
   label?: string;
 }
-type Line = { text: string; start: number };
+const lineHeight = 21;
 
 export class Input extends Interactive<InputProps> {
   protected multiline = false;
@@ -33,41 +34,23 @@ export class Input extends Interactive<InputProps> {
   private composing = false;
   private shift = 0;
   private top = 0;
+  private verticalX?: number;
+  private preferredRow?: number;
   private drag?: AbortController;
-  private display(text: string) {
-    return this.props.password ? '•'.repeat(text.length) : text;
-  }
-  private width(text: string) {
-    return this.brush.measure(this.display(text), { font: theme(this.props).font });
-  }
-  private lines(value: string): Line[] {
-    if (!this.multiline) return [{ start: 0, text: value }];
-    const lines: Line[] = [];
-    let start = 0,
-      text = '';
-    for (const char of value) {
-      if (char === '\n' || (text && this.width(text + char) > this.config.width - 26)) {
-        lines.push({ text, start });
-        start += text.length + (char === '\n' ? 1 : 0);
-        text = '';
-      }
-      if (char !== '\n') text += char;
-    }
-    lines.push({ start, text });
-    return lines;
+  private layout(value: string) {
+    return layoutText(value, {
+      measure: brushMeasure(this.brush, this.PR, theme(this.props).font),
+      lineHeight,
+      width: this.config.width - 26,
+      wrap: this.multiline ? 'word' : 'none',
+      mask: this.props.password ? '•' : undefined,
+    });
   }
   private point(x: number, y: number) {
-    const rows = this.lines(this.editor?.value ?? this.props.value);
-    const line = rows[Math.min(rows.length - 1, Math.max(0, Math.floor((y - 9) / 21) + this.top))];
-    let previous = 0,
-      index = 0;
-    for (const ch of line.text) {
-      const next = this.width(line.text.slice(0, index + ch.length));
-      if (x - 13 + this.shift < (previous + next) / 2) break;
-      previous = next;
-      index += ch.length;
-    }
-    return line.start + index;
+    const box = this.layout(this.editor?.value ?? this.props.value);
+    const top = this.multiline ? y - 9 + this.top * lineHeight : 0;
+    this.preferredRow = box.rowAt(top);
+    return box.hitTest(x - 13 + this.shift, top);
   }
   created() {
     super.created();
@@ -79,6 +62,7 @@ export class Input extends Interactive<InputProps> {
   press(x: number, y: number) {
     const e = this.editor;
     if (!e) return;
+    this.verticalX = undefined;
     const at = this.point(x, y);
     e.setSelectionRange(at, at);
     this.showCaret();
@@ -111,6 +95,7 @@ export class Input extends Interactive<InputProps> {
       this.editor = undefined;
       old?.remove();
       this.composing = false;
+      this.preferredRow = this.verticalX = undefined;
       this.shift = this.top = 0;
       return;
     }
@@ -139,8 +124,38 @@ export class Input extends Interactive<InputProps> {
       this.composing = false;
       this.invalidate();
     });
+    // Native wrapping follows the hidden textarea's 1px width, not the painted lines.
+    e.wrap = 'off';
     e.onkeydown = (ev) => {
       if (ev.isComposing || this.composing) return;
+      if (
+        this.multiline &&
+        !ev.metaKey &&
+        !ev.altKey &&
+        !ev.ctrlKey &&
+        (ev.key === 'ArrowUp' || ev.key === 'ArrowDown')
+      ) {
+        ev.preventDefault();
+        const layout = this.layout(e.value);
+        const backwards = e.selectionDirection === 'backward';
+        const anchor = backwards ? e.selectionEnd : e.selectionStart;
+        const caret = layout.caretAt(backwards ? e.selectionStart : e.selectionEnd, this.preferredRow);
+        this.verticalX ??= caret.x;
+        const row = caret.row + (ev.key === 'ArrowUp' ? -1 : 1);
+        this.preferredRow = row;
+        const next =
+          row < 0
+            ? 0
+            : row >= layout.lines.length
+            ? e.value.length
+            : layout.lines[row].indexAt(this.verticalX);
+        const from = ev.shiftKey ? anchor : next;
+        e.setSelectionRange(Math.min(from, next), Math.max(from, next), next < from ? 'backward' : 'forward');
+        this.showCaret();
+        this.invalidate();
+        return;
+      }
+      this.preferredRow = this.verticalX = undefined;
       if (ev.key === 'Tab') {
         this.host?.handle(ev);
         return;
@@ -156,6 +171,7 @@ export class Input extends Interactive<InputProps> {
       }
     };
     e.oninput = () => {
+      this.preferredRow = this.verticalX = undefined;
       if (!this.multiline && e.value.includes('\n')) e.value = e.value.replace(/\n/g, '');
       this.showCaret();
       this.props.onChange(e.value);
@@ -185,12 +201,11 @@ export class Input extends Interactive<InputProps> {
       const start = editor?.selectionStart ?? 0,
         end = editor?.selectionEnd ?? 0;
       const caret = editor?.selectionDirection === 'backward' ? start : end;
-      const lines = this.lines(v);
-      let row = lines.length - 1;
-      while (row > 0 && caret < lines[row].start) row--;
-      const dx = this.width(lines[row].text.slice(0, caret - lines[row].start));
+      const box = this.layout(v);
+      const { lines } = box;
+      const { row, x: dx } = box.caretAt(caret, this.preferredRow);
       this.shift = Math.max(0, Math.min(dx, Math.max(this.shift, dx - w + 29)));
-      const visible = this.multiline ? Math.max(1, Math.floor((h - 14) / 21)) : 1;
+      const visible = this.multiline ? Math.max(1, Math.floor((h - 14) / lineHeight)) : 1;
       this.top = Math.max(0, Math.min(row, Math.max(this.top, row - visible + 1)));
       const stroke = error ? '#d04635' : focused || this.state.hover ? t.accent : t.border;
       b.circleRect([1, 1, w - 2, h - 2, 8], {
@@ -203,19 +218,23 @@ export class Input extends Interactive<InputProps> {
       ctx.beginPath();
       ctx.rect(11 * this.PR, 4 * this.PR, (w - 22) * this.PR, (h - 8) * this.PR);
       ctx.clip();
-      const ty = (i: number) => (this.multiline ? 19 + (i - this.top) * 21 : h / 2);
+      const ty = (i: number) => (this.multiline ? 19 + lines[i].y - lines[this.top].y : h / 2);
       const tx = 13 - this.shift;
       if (!v)
-        b.text(placeholder ?? '', [13, ty(0)], { font: t.font, fillStyle: t.muted, textBaseline: 'middle' });
+        brushLabel(b, this.PR, placeholder ?? '', [13, ty(0), w - 26], {
+          font: t.font,
+          fillStyle: t.muted,
+          textBaseline: 'middle',
+        });
       for (let i = this.top; i < Math.min(lines.length, this.top + visible); i++) {
-        const { start: offset, text } = lines[i];
+        const line = lines[i];
         const y = ty(i);
-        if (start < end && end > offset && start <= offset + text.length) {
-          const x1 = this.width(text.slice(0, Math.max(start - offset, 0))),
-            x2 = this.width(text.slice(0, end - offset));
+        if (start < end && end > line.start && start < line.end) {
+          const x1 = line.xAt(start),
+            x2 = line.xAt(end);
           b.rect([tx + x1, y - 9, x2 - x1, 19], { fillStyle: t.accent, globalAlpha: 0.18 });
         }
-        b.text(this.display(text), [tx, y], {
+        brushLabel(b, this.PR, line.text, [tx, y], {
           font: t.font,
           fillStyle: disabled ? t.muted : t.text,
           textBaseline: 'middle',

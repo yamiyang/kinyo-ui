@@ -4,7 +4,7 @@
 
 **Muser UI** 把 38 个交互组件画在 Canvas 上。从支持中文输入的文本框到可拖动的波形、色谱和磁吸选择器，组件共享同一套主题、焦点与事件。
 
-[官网](https://yamiyang.github.io/muser/?lang=zh) · [安装](https://yamiyang.github.io/muser/?lang=zh#/docs/ecosystem) · [组件库](https://yamiyang.github.io/muser/?lang=zh#/components) · [交互指南](https://yamiyang.github.io/muser/?lang=zh#/docs/form)
+[官网](https://yamiyang.github.io/muser/?lang=zh) · [安装](https://yamiyang.github.io/muser/?lang=zh#/docs/ecosystem) · [文字排版](https://yamiyang.github.io/muser/?lang=zh#/docs/text) · [组件库](https://yamiyang.github.io/muser/?lang=zh#/components) · [交互指南](https://yamiyang.github.io/muser/?lang=zh#/docs/form)
 
 [![可交互的组件库](docs/controls-zh.png)](https://yamiyang.github.io/muser/?lang=zh#/components)
 

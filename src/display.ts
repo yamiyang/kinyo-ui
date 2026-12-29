@@ -1,3 +1,4 @@
+import { brushMeasure, brushLabel, graphemes, drawText } from 'muser-text';
 import { Brush, Element, ElementConfig } from 'muser';
 import { Interactive } from './focus';
 import { theme, Styled } from './theme';
@@ -17,7 +18,7 @@ export class Avatar extends Display<LabelProps> {
       const { width: w, height: h } = this.config,
         t = theme(this.props);
       b.circle([w / 2, h / 2, Math.min(w, h) / 2], { fillStyle: t.soft });
-      b.text(Array.from(this.props.text).slice(0, 2).join(''), [w / 2, h / 2, w * 0.8], {
+      brushLabel(b, this.PR, graphemes(this.props.text).slice(0, 2).join(''), [w / 2, h / 2, w * 0.8], {
         font: '600 ' + Math.round(h * 0.37) + 'pr system-ui',
         fillStyle: t.accent,
         textAlign: 'center',
@@ -31,7 +32,7 @@ export class Divider extends Display<LabelProps> {
     return (b: Brush) => {
       const { width: w, height: h } = this.config,
         t = theme(this.props),
-        l = (w - b.measure(this.props.text, { font: t.font })) / 2 - 14;
+        l = Math.max(0, (w - brushMeasure(b, this.PR, t.font)(this.props.text)) / 2 - 14);
       b.lines(
         [
           [0, h / 2, l, h / 2],
@@ -39,7 +40,7 @@ export class Divider extends Display<LabelProps> {
         ],
         { strokeStyle: t.border, lineWidth: this.PR }
       );
-      b.text(this.props.text, [w / 2, h / 2], {
+      brushLabel(b, this.PR, this.props.text, [w / 2, h / 2, w - 12], {
         font: t.font,
         fillStyle: t.muted,
         textAlign: 'center',
@@ -56,7 +57,13 @@ export class Skeleton extends Display<Styled & { rows?: number }> {
         h = this.config.height / n;
       for (let i = 0; i < n; i++)
         b.circleRect(
-          [0, i * h + 4, this.config.width * (i === n - 1 ? 0.57 : i === 0 ? 0.76 : 1), Math.max(2, h - 8), 5],
+          [
+            0,
+            i * h + 4,
+            this.config.width * (i === n - 1 ? 0.57 : i === 0 ? 0.76 : 1),
+            Math.max(2, h - 8),
+            5,
+          ],
           { fillStyle: t.border, globalAlpha: 0.56 }
         );
     };
@@ -71,13 +78,17 @@ export class Alert extends Display<LabelProps & { type?: 'info' | 'success' | 'w
         color = { info: t.accent, success: '#15865f', warning: '#b76b09', error: '#c14036' }[kind];
       b.circleRect([0, 0, w, h, 9], { fillStyle: color, globalAlpha: 0.1 });
       b.circle([22, h / 2, 9], { fillStyle: color });
-      b.text(kind === 'info' ? 'i' : kind === 'success' ? '✓' : '!', [22, h / 2], {
+      brushLabel(b, this.PR, kind === 'info' ? 'i' : kind === 'success' ? '✓' : '!', [22, h / 2], {
         font: 'bold 13pr system-ui',
         textBaseline: 'middle',
         textAlign: 'center',
         fillStyle: '#fff',
       });
-      b.text(this.props.text, [40, h / 2, w - 50], { fillStyle: t.text, font: t.font, textBaseline: 'middle' });
+      brushLabel(b, this.PR, this.props.text, [40, h / 2, w - 50], {
+        fillStyle: t.text,
+        font: t.font,
+        textBaseline: 'middle',
+      });
     };
   }
 }
@@ -96,7 +107,10 @@ export class Breadcrumb extends Interactive<NavProps> {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
       this.props.onChange(
-        Math.min(this.props.items.length - 1, Math.max(0, this.props.value + (e.key === 'ArrowRight' ? 1 : -1)))
+        Math.min(
+          this.props.items.length - 1,
+          Math.max(0, this.props.value + (e.key === 'ArrowRight' ? 1 : -1))
+        )
       );
     } else super.key(e);
   }
@@ -106,14 +120,14 @@ export class Breadcrumb extends Interactive<NavProps> {
         w = this.config.width / this.props.items.length,
         y = this.config.height / 2;
       this.props.items.forEach((item, i) => {
-        b.text(item, [w * (i + 0.5), y, w - 16], {
+        brushLabel(b, this.PR, item, [w * (i + 0.5), y, w - 16], {
           textAlign: 'center',
           textBaseline: 'middle',
           font: t.font,
           fillStyle: i === this.props.value ? t.accent : t.muted,
         });
         if (i)
-          b.text('/', [w * i, y], {
+          brushLabel(b, this.PR, '/', [w * i, y], {
             textAlign: 'center',
             textBaseline: 'middle',
             fillStyle: t.border,
@@ -133,13 +147,13 @@ export class Steps extends Breadcrumb {
           done = i <= this.props.value;
         if (i) b.rect([x - w + 16, 13, w - 32, 2], { fillStyle: done ? t.accent : t.border });
         b.circle([x, 14, 12], { fillStyle: done ? t.accent : t.soft });
-        b.text(String(i + 1), [x, 14], {
+        brushLabel(b, this.PR, String(i + 1), [x, 14], {
           font: t.font,
           fillStyle: done ? t.surface : t.muted,
           textBaseline: 'middle',
           textAlign: 'center',
         });
-        b.text(item, [x, 42, w - 4], {
+        brushLabel(b, this.PR, item, [x, 42, w - 4], {
           font: t.font,
           textBaseline: 'middle',
           textAlign: 'center',
@@ -163,15 +177,23 @@ export class Collapse extends Interactive<CollapseProps> {
     return (b: Brush) => {
       const t = theme(this.props),
         w = this.config.width;
-      b.text(this.props.title, [6, 18, w - 36], { font: t.font, fillStyle: t.text, textBaseline: 'middle' });
-      b.text(this.props.open ? '−' : '+', [w - 23, 18], {
+      brushLabel(b, this.PR, this.props.title, [6, 18, w - 36], {
+        font: t.font,
+        fillStyle: t.text,
+        textBaseline: 'middle',
+      });
+      brushLabel(b, this.PR, this.props.open ? '−' : '+', [w - 23, 18], {
         font: '18pr system-ui',
         fillStyle: t.muted,
         textBaseline: 'middle',
       });
       b.rect([0, 36, w, 1], { fillStyle: t.border });
       if (this.props.open)
-        b.text(this.props.text, [6, 56, w - 12], { font: t.font, fillStyle: t.muted, textBaseline: 'middle' });
+        brushLabel(b, this.PR, this.props.text, [6, 56, w - 12], {
+          font: t.font,
+          fillStyle: t.muted,
+          textBaseline: 'middle',
+        });
     };
   }
 }
@@ -217,19 +239,25 @@ export class Dialog extends Interactive<DialogProps> {
         panel(c, 344, 182, t.surface, t.border);
         c.fillStyle = t.text;
         c.font = '600 18px system-ui';
-        c.fillText(this.props.title, 23, 38, 300);
+        drawText(c, this.props.title, 23, 38, 300);
         c.font = '14px system-ui';
         c.fillStyle = t.muted;
-        c.fillText(this.props.text, 23, 78, 300);
+        drawText(c, this.props.text, 23, 78, 300);
         c.fillStyle = t.accent;
         c.beginPath();
         c.roundRect(235, 121, 87, 40, 8);
         c.fill();
         c.textAlign = 'center';
         c.fillStyle = t.surface;
-        c.fillText(this.props.confirmText ?? (this.props.locale === 'en' ? 'Confirm' : '确认'), 278, 141, 78);
+        drawText(
+          c,
+          this.props.confirmText ?? (this.props.locale === 'en' ? 'Confirm' : '确认'),
+          278,
+          141,
+          78
+        );
         c.fillStyle = t.text;
-        c.fillText(this.props.cancelText ?? (this.props.locale === 'en' ? 'Cancel' : '取消'), 187, 141, 78);
+        drawText(c, this.props.cancelText ?? (this.props.locale === 'en' ? 'Cancel' : '取消'), 187, 141, 78);
       },
     });
   }
@@ -242,7 +270,7 @@ export class Dialog extends Interactive<DialogProps> {
         strokeStyle: t.border,
         lineWidth: this.PR,
       });
-      b.text(this.props.trigger, [w / 2, h / 2, w - 16], {
+      brushLabel(b, this.PR, this.props.trigger, [w / 2, h / 2, w - 16], {
         fillStyle: t.text,
         font: t.font,
         textBaseline: 'middle',
@@ -270,7 +298,7 @@ export class Tag extends Interactive<TagProps> {
         strokeStyle: active || this.state.hover ? t.accent : t.border,
         lineWidth: this.PR,
       });
-      b.text((active ? '✓  ' : '') + this.props.text, [w / 2, h / 2, w - 15], {
+      brushLabel(b, this.PR, (active ? '✓  ' : '') + this.props.text, [w / 2, h / 2, w - 15], {
         font: t.font,
         textAlign: 'center',
         textBaseline: 'middle',
@@ -287,14 +315,14 @@ export class Tooltip extends Interactive<LabelProps & { tip: string }> {
       const { width: w, height: h } = this.config,
         t = theme(this.props);
       const y = h - 17;
-      b.text(this.props.text, [w / 2, y, w - 12], {
+      brushLabel(b, this.PR, this.props.text, [w / 2, y, w - 12], {
         textBaseline: 'middle',
         textAlign: 'center',
         fillStyle: t.accent,
         font: t.font,
       });
       if (this.state.hover || this.state.focused) {
-        const tw = Math.min(w, b.measure(this.props.tip, { font: t.font }) + 26);
+        const tw = Math.min(w, brushMeasure(b, this.PR, t.font)(this.props.tip) + 26);
         b.circleRect([(w - tw) / 2, 1, tw, h - 39, 7], { fillStyle: t.text });
         b.poly(
           [
@@ -304,7 +332,7 @@ export class Tooltip extends Interactive<LabelProps & { tip: string }> {
           ],
           { fillStyle: t.text }
         );
-        b.text(this.props.tip, [w / 2, (h - 38) / 2, tw - 14], {
+        brushLabel(b, this.PR, this.props.tip, [w / 2, (h - 38) / 2, tw - 14], {
           font: t.font,
           textAlign: 'center',
           textBaseline: 'middle',
@@ -319,7 +347,8 @@ export class Spinner extends Display<Styled> {
   state = { frame: 0 };
   private handle?: ReturnType<typeof setInterval>;
   created() {
-    if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+      return;
     this.handle = setInterval(() => {
       if (document.hidden || this.props.motion === false) return;
       let current: Element = this;
@@ -412,11 +441,17 @@ export class Tree extends Interactive<TreeProps> {
         if (active || (this.state.focused && i === this.position))
           b.circleRect([0, i * 26, this.config.width, 25, 5], { fillStyle: t.soft });
         const prefix = node.children?.length ? (this.closed.has(node.id) ? '▸  ' : '▾  ') : '    ';
-        b.text(prefix + node.label, [7 + depth * 18, i * 26 + 13], {
-          font: t.font,
-          fillStyle: active ? t.accent : t.text,
-          textBaseline: 'middle',
-        });
+        brushLabel(
+          b,
+          this.PR,
+          prefix + node.label,
+          [7 + depth * 18, i * 26 + 13, this.config.width - depth * 18 - 14],
+          {
+            font: t.font,
+            fillStyle: active ? t.accent : t.text,
+            textBaseline: 'middle',
+          }
+        );
       });
     };
   }
