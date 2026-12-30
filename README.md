@@ -6,7 +6,7 @@
 
 [Website](https://yamiyang.github.io/muser/?lang=en) · [Install](https://yamiyang.github.io/muser/?lang=en#/docs/ecosystem) · [Typography](https://yamiyang.github.io/muser/?lang=en#/docs/text) · [Components](https://yamiyang.github.io/muser/?lang=en#/components) · [Interaction guide](https://yamiyang.github.io/muser/?lang=en#/docs/form)
 
-[Directory](https://yamiyang.github.io/muser/?lang=en#/components/overview) · [Component coverage](docs/coverage.md) · [Build a toolbar](docs/composition.md)
+[Directory](https://yamiyang.github.io/muser/?lang=en#/components/overview) · [Build a toolbar](docs/composition.md)
 
 [![Live component catalog](docs/controls-en.png)](https://yamiyang.github.io/muser/?lang=en#/components)
 

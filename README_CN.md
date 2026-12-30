@@ -6,7 +6,7 @@
 
 [官网](https://yamiyang.github.io/muser/?lang=zh) · [安装](https://yamiyang.github.io/muser/?lang=zh#/docs/ecosystem) · [文字排版](https://yamiyang.github.io/muser/?lang=zh#/docs/text) · [组件库](https://yamiyang.github.io/muser/?lang=zh#/components) · [交互指南](https://yamiyang.github.io/muser/?lang=zh#/docs/form)
 
-[分类索引](https://yamiyang.github.io/muser/?lang=zh#/components/overview) · [组件对照表](docs/coverage.zh.md) · [用布局组件组合工具栏](docs/composition.zh.md)
+[分类索引](https://yamiyang.github.io/muser/?lang=zh#/components/overview) · [用布局组件组合工具栏](docs/composition.zh.md)
 
 [![可交互的组件库](docs/controls-zh.png)](https://yamiyang.github.io/muser/?lang=zh#/components)
 
