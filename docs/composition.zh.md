@@ -71,3 +71,11 @@ palette.init({})
 ## 输入与浮层的运行条件
 
 将输入组件 `onChange` 收到的值作为新的 `value` 传回。编辑和浮层交互需要主线程上的 HTML 画布。中文输入法和粘贴由隐藏的原生输入控件处理。浮层使用独立画布，在浏览器视口内定位，单独截取根画布时不会包含浮层。卸载时调用 `palette.destroy()`，子组件也会一并释放。
+
+## 更多组合方式
+
+- `Container` 通过 `padding` 和 `maxWidth` 限定居中的内容区。将 `renderContent(box)` 收到的坐标和尺寸传给子组件，使用默认插槽时可读取 `contentBounds`。
+- `Transfer` 左侧显示候选项，右侧按 `value` 中的键排列。用 `options` 提供唯一的键和名称，接收 `onChange(keys)` 后回填右侧列表。方向键切换焦点，空格勾选，回车移动。
+- `Calendar` 接收 `YYYY-MM-DD` 格式的 `value`。翻月只更改浏览位置，选择日期后才触发 `onChange(date)`。`Carousel` 使用从零开始的页码，支持 `renderItem` 放置子组件。
+- `Drawer` 用 `trigger`、`title` 和 `text` 创建侧边详情面板。默认从右侧打开。设置 `open` 后通过 `onOpenChange` 回填状态。卸载时销毁实例以释放浮层。
+- `Message.show({ text: '已保存', type: 'success' })` 在浏览器中显示短消息，默认 2400 毫秒后关闭。设置 `duration: 0` 后可以点击或调用返回值的 `close()` 关闭。最多同时保留三条。也可以像普通组件一样把 `Message` 画在已有画布内。

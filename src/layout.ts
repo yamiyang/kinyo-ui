@@ -58,7 +58,7 @@ function gapSize(space: number, count: number, gap?: number) {
   return count <= 1 ? 0 : Math.max(0, Math.min(space / (count - 1), finite(gap, 8)));
 }
 
-abstract class Layout<P extends Cells> extends Element<P> {
+abstract class Layout<P extends Styled> extends Element<P> {
   constructor(config: ElementConfig = {}) {
     super({ alpha: true, ...config });
   }
@@ -170,6 +170,56 @@ export class Splitter extends Interactive<SplitterProps> {
       const x = w + this.gap / 2,
         h = Math.min(28, height);
       b.circleRect([x - 2, (height - h) / 2, 4, h, 2], { fillStyle: accent ? t.accent : t.border });
+    };
+  }
+}
+
+export interface ContainerProps extends Styled {
+  /** Maximum content width after applying padding. Defaults to all available space. */
+  maxWidth?: number;
+  padding?: number;
+  background?: string;
+  /** Optional label for simple content. For components, use renderContent or the default slot. */
+  text?: string;
+  renderContent?: (box: Cell) => void;
+}
+
+/** A centered, padded column. Content bounds and child placements use logical pixels. */
+export class Container extends Layout<ContainerProps> {
+  get contentBounds(): Cell {
+    const { width: w, height: h } = this.config;
+    const padding = Math.max(0, finite(this.props.padding, 12));
+    const width = Math.max(0, Math.min(w - padding * 2, finite(this.props.maxWidth, w)));
+    return { x: (w - width) / 2, y: Math.min(h / 2, padding), width, height: Math.max(0, h - 2 * padding) };
+  }
+  render() {
+    return (b: Brush) => {
+      const { width: w, height: h } = this.config,
+        { background, text, renderContent } = this.props;
+      if (background) b.rect([0, 0, w, h], { fillStyle: background });
+      const bounds = this.contentBounds,
+        { x, y, width, height } = bounds;
+      if (!width || !height) return;
+      const c = b.ctx;
+      c.save();
+      try {
+        c.beginPath();
+        c.rect(x * this.PR, y * this.PR, width * this.PR, height * this.PR);
+        c.clip();
+        if (text) {
+          const t = theme(this.props);
+          brushLabel(b, this.PR, text, [w / 2, h / 2, width], {
+            font: t.font,
+            textAlign: 'center',
+            textBaseline: 'middle',
+            fillStyle: t.text,
+          });
+        }
+        renderContent?.(bounds);
+        this.slot();
+      } finally {
+        c.restore();
+      }
     };
   }
 }

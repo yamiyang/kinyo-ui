@@ -71,3 +71,11 @@ palette.init({})
 ## Input and popup boundaries
 
 Feed each input’s `onChange` result back as `value`. Keep editing and popups on a main-thread HTML canvas. A hidden native field handles IME composition and paste. Popups use a separate canvas positioned within the browser viewport, so a snapshot of the root alone excludes them. Call `palette.destroy()` when unmounting. It also disposes the children.
+
+## More combinations
+
+- `Container` centers its content using `padding` and `maxWidth`. Pass the bounds from `renderContent(box)` to children. The default slot can read `contentBounds`.
+- `Transfer` shows available options on the left. The keys in `value` define the right column in order. Supply unique option values and feed `onChange(keys)` back to the control. Use arrows to navigate, Space to check and Enter to transfer.
+- `Calendar` takes a `YYYY-MM-DD` value. Browsing months leaves the selection unchanged until you pick a day. `Carousel` uses a zero-based page index and accepts child components through `renderItem`.
+- `Drawer` uses `trigger`, `title` and `text` to open a right-hand panel. For controlled use, feed `onOpenChange` back into `open`. Destroy the instance on unmount to release the overlay.
+- `Message.show({ text: 'Saved', type: 'success' })` opens a browser notice for 2400 ms by default. Pass `duration: 0` to keep it until a click or the returned handle's `close()`. Up to three notices can appear at once. You can also render `Message` inline as a regular child.
