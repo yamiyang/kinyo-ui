@@ -1,7 +1,30 @@
-import type { Element } from 'muser';
-import { bounds } from './focus';
+import type { Brush, Element } from 'muser';
+import { bounds, type Interactive } from './focus';
+import type { Styled, Theme } from './theme';
+
+// Reserve the halo inside the retained surface at all times. Focus changes
+// only the paint, so text, hit targets and the popup anchor stay in place.
+export function webField(b: Brush, owner: Interactive<Styled>, t: Theme, error = false) {
+  const { width: w, height: h } = owner.config;
+  const enabled = !owner.props.disabled;
+  const focused = enabled && owner.state.focused;
+  const radius = Math.min(10, w / 2, h / 2);
+  const inset = Math.min(2.5, radius / 2);
+  const frame = [inset, inset, w - 2 * inset, h - 2 * inset, radius - inset];
+  const danger = '#d04635';
+  if (focused)
+    b.circleRect([0, 0, w, h, radius], { fillStyle: error ? danger : t.accent, globalAlpha: 0.2 });
+  b.circleRect(frame, {
+    fillStyle: enabled ? t.surface : t.soft,
+    strokeStyle: error ? danger : enabled && (focused || owner.state.hover) ? t.muted : t.border,
+    lineWidth: owner.PR,
+  });
+  if (focused && !error)
+    b.circleRect(frame, { strokeStyle: t.accent, lineWidth: owner.PR, globalAlpha: 0.3 });
+}
 
 export interface Popup {
+  appearance?: Theme['appearance'];
   width: number;
   height: number;
   draw: (ctx: CanvasRenderingContext2D, visible: number, above: boolean) => void;
@@ -36,6 +59,11 @@ export function showPopup(owner: Element, spec: Popup) {
   canvas.style.cssText = `position:fixed;z-index:2147483646;left:${spec.center ? 0 : left}px;top:${
     spec.center ? 0 : top
   }px;width:${surfaceWidth}px;height:${surfaceHeight}px;cursor:pointer;touch-action:none;`;
+  // Filter the painted silhouette without padding the canvas or moving its rows.
+  const elevated = !spec.center && spec.appearance === 'web';
+  if (elevated)
+    canvas.style.filter =
+      'drop-shadow(0 2px 3px rgba(16,24,40,0.07)) drop-shadow(0 8px 12px rgba(16,24,40,0.10))';
   const ctx = canvas.getContext('2d')!;
   document.body.append(canvas);
   // Keep rows at their final coordinates. Only the visible area changes.
@@ -48,7 +76,12 @@ export function showPopup(owner: Element, spec: Popup) {
     if (!canvas.isConnected) return;
     const fraction = phase * phase * (3 - 2 * phase);
     const hidden = (1 - fraction) * height;
-    canvas.style.clipPath = hidden ? (above ? `inset(${hidden}px 0 0)` : `inset(0 0 ${hidden}px)`) : '';
+    const edge = elevated ? '-40px' : '0';
+    canvas.style.clipPath = hidden
+      ? above
+        ? `inset(${hidden}px ${edge} ${edge})`
+        : `inset(${edge} ${edge} ${hidden}px)`
+      : '';
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, surfaceWidth, surfaceHeight);
     ctx.save();

@@ -2,7 +2,7 @@ import { brushLabel, drawText } from 'muser-text';
 import { Brush } from 'muser';
 import { Interactive } from './focus';
 import { Styled, theme } from './theme';
-import { showPopup, panel } from './popup';
+import { showPopup, panel, webField } from './popup';
 
 export type Option = string | { label: string; value: string; disabled?: boolean };
 export interface ChoiceProps extends Styled {
@@ -111,12 +111,16 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
       h = Math.min(7, items.length) * step + 12;
     const index = (y: number) => this.top + Math.floor((y - 6) / step);
     const t = theme(this.props);
+    const web = t.appearance === 'web';
+    // Popup coordinates already include the display scale.
+    const menuFont = web ? t.font.replace(/([\d.]+)pr\b/g, '$1px') : font;
     // A quick second click reverses the reveal at its current height.
     const from = this.exiting?.phase ?? 0;
     this.exiting?.remove();
     this.exiting = undefined;
     let snap = true;
     this.popup = showPopup(this, {
+      appearance: t.appearance,
       reveal: {
         enabled: () => this.animated,
         from,
@@ -159,7 +163,7 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
           c.clip();
         }
         c.textBaseline = 'middle';
-        c.font = font;
+        c.font = menuFont;
         if (items[this.highlight] && !items[this.highlight].disabled) {
           c.fillStyle = t.soft;
           c.beginPath();
@@ -175,7 +179,17 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
           if (clearance <= 9) return;
           c.globalAlpha = (o.disabled ? 0.55 : 1) * Math.min(1, (clearance - 9) / 9);
           drawText(c, o.label, 15, y + step / 2, w - 48);
-          if (selected) drawText(c, '✓', w - 27, y + step / 2);
+          if (selected && web) {
+            const mid = y + step / 2;
+            c.strokeStyle = c.fillStyle;
+            c.lineWidth = 1.8;
+            c.lineCap = c.lineJoin = 'round';
+            c.beginPath();
+            c.moveTo(w - 29, mid);
+            c.lineTo(w - 25, mid + 4);
+            c.lineTo(w - 17, mid - 4);
+            c.stroke();
+          } else if (selected) drawText(c, '✓', w - 27, y + step / 2);
           c.globalAlpha = 1;
         });
         if (items.length > 7) {
@@ -197,12 +211,13 @@ class Dropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps> exten
         .map((o) => o.label);
       const open = this.spring('arrow', this.popup ? 1 : 0, 38);
       const sign = 1 - 2 * open;
-      const outline = this.state.focused || this.state.hover ? t.accent : t.border;
-      b.circleRect([1, 1, w - 2, h - 2, 8], {
-        fillStyle: this.props.disabled ? t.soft : t.surface,
-        strokeStyle: outline,
-        lineWidth: this.PR,
-      });
+      if (t.appearance === 'web') webField(b, this, t);
+      else
+        b.circleRect([1, 1, w - 2, h - 2, 8], {
+          fillStyle: this.props.disabled ? t.soft : t.surface,
+          strokeStyle: this.state.focused || this.state.hover ? t.accent : t.border,
+          lineWidth: this.PR,
+        });
       brushLabel(
         b,
         this.PR,

@@ -1,6 +1,7 @@
 import { layoutText, brushMeasure, brushLabel } from 'muser-text';
 import { Brush } from 'muser';
 import { Interactive, bounds } from './focus';
+import { webField } from './popup';
 import { Styled, theme } from './theme';
 
 export interface InputProps extends Styled {
@@ -207,12 +208,13 @@ export class Input extends Interactive<InputProps> {
       this.shift = Math.max(0, Math.min(dx, Math.max(this.shift, dx - w + 29)));
       const visible = this.multiline ? Math.max(1, Math.floor((h - 14) / lineHeight)) : 1;
       this.top = Math.max(0, Math.min(row, Math.max(this.top, row - visible + 1)));
-      const stroke = error ? '#d04635' : focused || this.state.hover ? t.accent : t.border;
-      b.circleRect([1, 1, w - 2, h - 2, 8], {
-        fillStyle: disabled ? t.soft : t.surface,
-        strokeStyle: stroke,
-        lineWidth: (focused ? 1.7 : 1) * this.PR,
-      });
+      if (t.appearance === 'web') webField(b, this, t, error);
+      else
+        b.circleRect([1, 1, w - 2, h - 2, 8], {
+          fillStyle: disabled ? t.soft : t.surface,
+          strokeStyle: error ? '#d04635' : focused || this.state.hover ? t.accent : t.border,
+          lineWidth: (focused ? 1.7 : 1) * this.PR,
+        });
       const ctx = b.ctx;
       ctx.save();
       ctx.beginPath();

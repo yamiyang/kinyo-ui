@@ -1,4 +1,4 @@
-import { Element, ElementConfig } from 'muser';
+import { Element, ElementConfig, pickAt } from 'muser';
 import { MotionElement } from './motion';
 import { Styled } from './theme';
 
@@ -36,7 +36,20 @@ class FocusHost {
     canvas.addEventListener('keydown', this.handle);
     canvas.addEventListener('blur', this.leave);
     canvas.addEventListener('mousedown', this.clear, true);
+    canvas.addEventListener('touchstart', this.touch, { passive: true });
   }
+  // Touch compatibility mouse events arrive only after lift. Share one hit
+  // test per canvas for press feedback without intercepting scroll or click.
+  touch = (event: TouchEvent) => {
+    if (event.defaultPrevented || event.touches.length !== 1) return;
+    const finger = event.touches[0];
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = ((finger.clientX - rect.left) * this.root.config.width) / rect.width;
+    const y = ((finger.clientY - rect.top) * this.root.config.height) / rect.height;
+    const target = pickAt(this.root, x, y)?.target;
+    if (target instanceof Interactive && !target.props.disabled) target.touchPress?.(finger.identifier);
+  };
   clear = (event: MouseEvent) => {
     if (this.active) {
       const { x, y, width, height } = bounds(this.active);
@@ -82,6 +95,7 @@ class FocusHost {
       this.canvas.removeEventListener('keydown', this.handle);
       this.canvas.removeEventListener('blur', this.leave);
       this.canvas.removeEventListener('mousedown', this.clear, true);
+      this.canvas.removeEventListener('touchstart', this.touch);
       hosts.delete(this.canvas);
     }
   }
@@ -137,6 +151,8 @@ export abstract class Interactive<P extends Styled> extends MotionElement<P> {
     void this.setState({ focused });
   }
   press(_x: number, _y: number, _event: MouseEvent) {}
+  /** @internal Visual feedback only. The browser still dispatches the activation click. */
+  touchPress?(id: number): void;
   abstract activate(x: number, y: number): void;
   key(e: KeyboardEvent) {
     if (e.key === 'Enter' || e.key === ' ') {

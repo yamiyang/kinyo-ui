@@ -1,4 +1,6 @@
 export interface Theme {
+  /** Opt in to inset focus rings and elevated menus. Defaults to flat. */
+  appearance?: 'flat' | 'web';
   accent: string;
   hover: string;
   text: string;

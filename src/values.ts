@@ -3,7 +3,7 @@ import { Brush } from 'muser';
 import { Styled, theme } from './theme';
 import { Drag } from './drag';
 import { Interactive } from './focus';
-import { panel, showPopup } from './popup';
+import { panel, showPopup, webField } from './popup';
 
 export interface NumericProps extends Styled {
   value: number;
@@ -57,12 +57,16 @@ export class InputNumber extends Numeric {
     return (b: Brush) => {
       const t = theme(this.props),
         { width: w, height: h } = this.config;
-      b.circleRect([1, 1, w - 2, h - 2, 8], {
-        fillStyle: t.surface,
-        strokeStyle: this.state.focused ? t.accent : t.border,
-        lineWidth: this.PR,
-      });
-      for (const x of [40, w - 40]) b.rect([x, 2, 1, h - 4], { fillStyle: t.border });
+      const web = t.appearance === 'web';
+      if (web) webField(b, this, t);
+      else
+        b.circleRect([1, 1, w - 2, h - 2, 8], {
+          fillStyle: t.surface,
+          strokeStyle: this.state.focused ? t.accent : t.border,
+          lineWidth: this.PR,
+        });
+      const pad = web ? Math.min(10, h / 4) : 2;
+      for (const x of [40, w - 40]) b.rect([x, pad, 1, h - 2 * pad], { fillStyle: t.border });
       const p = this.props.value;
       for (const [i, label] of ['−', String(p), '+'].entries())
         brushLabel(b, this.PR, label, [[20, w / 2, w - 20][i], h / 2], {
@@ -110,11 +114,20 @@ export class Slider extends RangeControl {
       b.circleRect([10, y - 3, w, 6, 3], { fillStyle: t.border });
       if (x > 0) b.circleRect([10, y - 3, x, 6, 3], { fillStyle: t.accent });
       if (active) b.circle([x + 10, y, 11], { fillStyle: t.accent, globalAlpha: 0.12 });
-      b.circle([x + 10, y, radius], {
-        fillStyle: t.surface,
-        strokeStyle: t.accent,
-        lineWidth: this.PR * 2.4,
-      });
+      if (t.appearance === 'web') {
+        b.circle([x + 10, y, radius + 1.2], {
+          fillStyle: t.surface,
+          shadowColor: 'rgba(16,24,40,0.22)',
+          shadowBlur: 3 * this.PR,
+          shadowOffsetY: this.PR,
+        });
+        b.circle([x + 10, y, radius - 1], { fillStyle: t.accent });
+      } else
+        b.circle([x + 10, y, radius], {
+          fillStyle: t.surface,
+          strokeStyle: t.accent,
+          lineWidth: this.PR * 2.4,
+        });
     };
   }
 }
@@ -254,6 +267,7 @@ export class DatePicker extends Interactive<DatePickerProps> {
       return d;
     };
     this.popup = showPopup(this, {
+      appearance: t.appearance,
       width: 284,
       height: 282,
       close: this.close,
@@ -270,6 +284,7 @@ export class DatePicker extends Interactive<DatePickerProps> {
         panel(c, 284, 282, t.surface, t.border);
         c.textAlign = 'center';
         c.fillStyle = t.text;
+        if (t.appearance === 'web') c.font = '600 14px system-ui, sans-serif';
         const english = this.props.locale === 'en';
         const month = english
           ? this.date.toLocaleDateString('en', { month: 'long', year: 'numeric' })
@@ -304,11 +319,13 @@ export class DatePicker extends Interactive<DatePickerProps> {
     return (b: Brush) => {
       const { width: w, height: h } = this.config,
         t = theme(this.props);
-      b.circleRect([1, 1, w - 2, h - 2, 8], {
-        fillStyle: t.surface,
-        strokeStyle: this.state.focused ? t.accent : t.border,
-        lineWidth: this.PR,
-      });
+      if (t.appearance === 'web') webField(b, this, t);
+      else
+        b.circleRect([1, 1, w - 2, h - 2, 8], {
+          fillStyle: t.surface,
+          strokeStyle: this.state.focused ? t.accent : t.border,
+          lineWidth: this.PR,
+        });
       brushLabel(
         b,
         this.PR,
@@ -324,6 +341,14 @@ export class DatePicker extends Interactive<DatePickerProps> {
       );
       b.circleRect([w - 29, h / 2 - 7, 15, 14, 3], { strokeStyle: t.muted, lineWidth: this.PR * 1.4 });
       b.line([w - 29, h / 2 - 2, w - 14, h / 2 - 2], { strokeStyle: t.muted, lineWidth: this.PR });
+      if (t.appearance === 'web')
+        b.lines(
+          [
+            [w - 25, h / 2 - 9, w - 25, h / 2 - 5],
+            [w - 18, h / 2 - 9, w - 18, h / 2 - 5],
+          ],
+          { strokeStyle: t.muted, lineWidth: this.PR * 1.4, lineCap: 'round' }
+        );
     };
   }
 }
