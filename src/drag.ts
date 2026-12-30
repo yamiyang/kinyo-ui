@@ -32,7 +32,7 @@ export class Drag {
   get active() {
     return !!this.gesture;
   }
-  constructor(private target: Target) {}
+  constructor(private target: Target, private acceptsTouch?: (x: number, y: number) => boolean) {}
   mount() {
     this.target.host?.canvas.addEventListener('touchstart', this.touch, { passive: false });
   }
@@ -46,13 +46,17 @@ export class Drag {
     const finger = event.touches[0];
     const at = local(t, finger);
     if (!at || at.x < 0 || at.y < 0 || at.x >= t.config.width || at.y >= t.config.height) return;
+    if (this.acceptsTouch && !this.acceptsTouch(at.x, at.y)) return;
     event.preventDefault();
     t.focus();
     this.start(at.x, at.y, finger.identifier);
   };
-  private end = () => {
+  cancel() {
     this.gesture?.abort();
     this.gesture = undefined;
+  }
+  private end = () => {
+    this.cancel();
     if (!this.target.disposed) this.target.invalidate();
   };
   private move = (point: Pointer) => {

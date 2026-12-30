@@ -48,7 +48,7 @@ class FocusHost {
     const x = ((finger.clientX - rect.left) * this.root.config.width) / rect.width;
     const y = ((finger.clientY - rect.top) * this.root.config.height) / rect.height;
     const target = pickAt(this.root, x, y)?.target;
-    if (target instanceof Interactive && !target.props.disabled) target.touchPress?.(finger.identifier);
+    if (target instanceof Interactive && target.interactive) target.touchPress?.(finger.identifier);
   };
   clear = (event: MouseEvent) => {
     if (this.active) {
@@ -72,7 +72,7 @@ class FocusHost {
     if (event.key === 'Tab') {
       const items: Interactive<Styled>[] = [];
       const walk = (node: Element) => {
-        if (node instanceof Interactive && !node.props.disabled && !node.disposed) items.push(node);
+        if (node instanceof Interactive && node.interactive && !node.disposed) items.push(node);
         for (const p of node.view.placements) walk(p.child);
       };
       walk(this.root);
@@ -84,7 +84,7 @@ class FocusHost {
         if (!next.editing) this.canvas.focus({ preventScroll: true });
         next.props.onFocusVisible?.();
       }
-    } else if (this.active && !this.active.props.disabled) {
+    } else if (this.active && this.active.interactive) {
       this.active.key(event);
     }
   };
@@ -107,6 +107,9 @@ export abstract class Interactive<P extends Styled> extends MotionElement<P> {
   host?: FocusHost;
   editing = false;
   cursor = 'pointer';
+  get interactive() {
+    return !this.props.disabled;
+  }
   constructor(config: ElementConfig = {}) {
     super({ alpha: true, ...config });
   }
@@ -120,7 +123,7 @@ export abstract class Interactive<P extends Styled> extends MotionElement<P> {
       this.host.members.add(this);
     }
     this.addEventListener('in', () => {
-      if (!this.props.disabled) {
+      if (this.interactive) {
         this.changeCursor(this.cursor);
         void this.setState({ hover: true });
       }
@@ -130,20 +133,20 @@ export abstract class Interactive<P extends Styled> extends MotionElement<P> {
       void this.setState({ hover: false });
     });
     this.addEventListener('mousedown', ({ event, x, y }) => {
-      if (this.props.disabled || (event as MouseEvent).button !== 0) return;
+      if (!this.interactive || (event as MouseEvent).button !== 0) return;
       event.preventDefault();
       this.focus();
       this.press(x, y, event as MouseEvent);
     });
     this.addEventListener('click', ({ event, x, y }) => {
       event.stopPropagation();
-      if (this.props.disabled) return;
+      if (!this.interactive) return;
       if (this.host?.active !== this) this.focus();
       this.activate(x, y);
     });
   }
   focus() {
-    if (this.props.disabled || !this.host) return;
+    if (!this.interactive || !this.host) return;
     if (!this.editing) this.host.canvas.focus({ preventScroll: true });
     this.host.focus(this);
   }
