@@ -20,7 +20,7 @@ const lineHeight = 21;
 export class Input extends Interactive<InputProps> {
   protected multiline = false;
   cursor = 'text';
-  private editor?: HTMLTextAreaElement;
+  protected editor?: HTMLTextAreaElement;
   private blink?: number;
   private lit = true;
   private showCaret() {
@@ -32,7 +32,7 @@ export class Input extends Interactive<InputProps> {
       this.invalidate();
     }, 530);
   }
-  private composing = false;
+  protected composing = false;
   private shift = 0;
   private top = 0;
   private verticalX?: number;
@@ -94,7 +94,11 @@ export class Input extends Interactive<InputProps> {
       this.editing = false;
       const old = this.editor;
       this.editor = undefined;
-      old?.remove();
+      // A late native edit must not affect a new focus session.
+      if (old) {
+        old.onblur = old.onkeydown = old.oninput = old.onselect = old.onkeyup = null;
+        old.remove();
+      }
       this.composing = false;
       this.preferredRow = this.verticalX = undefined;
       this.shift = this.top = 0;
@@ -119,9 +123,11 @@ export class Input extends Interactive<InputProps> {
       if (this.host?.active === this) this.host.focus();
     };
     e.addEventListener('compositionstart', () => {
+      if (this.editor !== e) return;
       this.composing = true;
     });
     e.addEventListener('compositionend', () => {
+      if (this.editor !== e) return;
       this.composing = false;
       this.invalidate();
     });

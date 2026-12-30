@@ -46,7 +46,7 @@ abstract class Pressable<P extends Styled> extends Control<P> {
           if (e.key !== id) return;
           this.release();
           // Space commits on release. Moving focus or losing the window cancels it.
-          if (id === ' ' && !this.disposed && !this.props.disabled && this.host?.active === this)
+          if (id === ' ' && !this.disposed && this.host?.isCurrent(this))
             this.activate(this.config.width / 2, this.config.height / 2);
         },
         options

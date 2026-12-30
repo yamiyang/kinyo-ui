@@ -2,9 +2,11 @@
 
 **English** · [简体中文](README_CN.md)　 [![Canvas CI](https://github.com/yamiyang/muser-ui/actions/workflows/canvas.yml/badge.svg?branch=master)](https://github.com/yamiyang/muser-ui/actions/workflows/canvas.yml)
 
-**Muser UI** brings 41 components to Canvas. Text inputs, waveform sliders, color spectra and magnetic tabs share a theme, focus handling and events.
+**Muser UI** brings 60 components to Canvas. Text inputs, waveform sliders, color spectra and magnetic tabs share a theme, focus handling and events.
 
 [Website](https://yamiyang.github.io/muser/?lang=en) · [Install](https://yamiyang.github.io/muser/?lang=en#/docs/ecosystem) · [Typography](https://yamiyang.github.io/muser/?lang=en#/docs/text) · [Components](https://yamiyang.github.io/muser/?lang=en#/components) · [Interaction guide](https://yamiyang.github.io/muser/?lang=en#/docs/form)
+
+[Directory](https://yamiyang.github.io/muser/?lang=en#/components/overview) · [Component coverage](docs/coverage.md) · [Build a toolbar](docs/composition.md)
 
 [![Live component catalog](docs/controls-en.png)](https://yamiyang.github.io/muser/?lang=en#/components)
 

@@ -68,7 +68,20 @@ class FocusHost {
     old?.focusChanged(false);
     next?.focusChanged(true);
   }
+  // Keyed children can remain cached after a layout stops placing them.
+  // Only a path through the current frame may receive keyboard actions.
+  isCurrent(item: Interactive<Styled>) {
+    if (this.active !== item) return false;
+    let node: Element = item;
+    while (node !== this.root) {
+      const parent: Element | undefined = node.view.parent;
+      if (!parent || node.disposed || !parent.view.placements.some((p) => p.child === node)) return false;
+      node = parent;
+    }
+    return !node.disposed && item.interactive;
+  }
   handle = (event: KeyboardEvent) => {
+    if (this.active && !this.isCurrent(this.active)) this.focus();
     if (event.key === 'Tab') {
       const items: Interactive<Styled>[] = [];
       const walk = (node: Element) => {
@@ -110,6 +123,10 @@ export abstract class Interactive<P extends Styled> extends MotionElement<P> {
   get interactive() {
     return !this.props.disabled;
   }
+  /** Composite controls can reserve a handle and leave pane events to their children. */
+  protected acceptsPointer(_x: number, _y: number) {
+    return true;
+  }
   constructor(config: ElementConfig = {}) {
     super({ alpha: true, ...config });
   }
@@ -133,12 +150,13 @@ export abstract class Interactive<P extends Styled> extends MotionElement<P> {
       void this.setState({ hover: false });
     });
     this.addEventListener('mousedown', ({ event, x, y }) => {
-      if (!this.interactive || (event as MouseEvent).button !== 0) return;
+      if (!this.acceptsPointer(x, y) || !this.interactive || (event as MouseEvent).button !== 0) return;
       event.preventDefault();
       this.focus();
       this.press(x, y, event as MouseEvent);
     });
     this.addEventListener('click', ({ event, x, y }) => {
+      if (!this.acceptsPointer(x, y)) return;
       event.stopPropagation();
       if (!this.interactive) return;
       if (this.host?.active !== this) this.focus();
