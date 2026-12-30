@@ -7,3 +7,4 @@ export * from './values';
 export { blurUI, Interactive } from './focus';
 export * from './display';
 export * from './canvas';
+export * from './navigation';
