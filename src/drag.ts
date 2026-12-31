@@ -76,11 +76,23 @@ export class Drag {
         () => {
           // A single canvas is the DOM target even when released over another
           // component. Consume the synthetic click following the handled press.
-          const consume = (event: MouseEvent) => {
-            if (event.target === this.target.host?.canvas && event.detail) event.stopImmediatePropagation();
-          };
-          window.addEventListener('click', consume, true);
-          setTimeout(() => window.removeEventListener('click', consume, true), 0);
+          // Mouse input can overtake a zero-delay timer. Disarm on the
+          // next press even if this release never produces a click.
+          const canvas = this.target.host?.canvas;
+          const release = new AbortController();
+          const capture = { capture: true, signal: release.signal };
+          const disarm = () => release.abort();
+          window.addEventListener('mousedown', disarm, capture);
+          window.addEventListener(
+            'click',
+            (event) => {
+              if (event.target !== canvas || !event.detail) return;
+              disarm();
+              event.stopImmediatePropagation();
+            },
+            capture
+          );
+          setTimeout(disarm, 0);
           this.end();
         },
         options
