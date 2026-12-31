@@ -28,6 +28,23 @@ export function bounds(node: Element) {
   };
 }
 const hosts = new WeakMap<HTMLCanvasElement, FocusHost>();
+type Traverse = (reverse: boolean, active?: Interactive<Styled>) => boolean;
+const traversal = new WeakMap<HTMLCanvasElement, Traverse>();
+/** A virtualized application can reveal a logical tab stop before it has a placement. */
+export function bindFocusTraversal(canvas: HTMLCanvasElement, move: Traverse) {
+  traversal.set(canvas, move);
+  // No Interactive has been instantiated yet. Listen in the bubble phase,
+  // before any host created while revealing the first offscreen item.
+  const enter = (event: KeyboardEvent) => {
+    if (event.key === 'Tab' && !event.defaultPrevented && !hosts.has(canvas) && move(event.shiftKey))
+      event.preventDefault();
+  };
+  canvas.addEventListener('keydown', enter);
+  return () => {
+    if (traversal.get(canvas) === move) traversal.delete(canvas);
+    canvas.removeEventListener('keydown', enter);
+  };
+}
 class FocusHost {
   active?: Interactive<Styled>;
   members = new Set<Interactive<Styled>>();
@@ -83,6 +100,11 @@ class FocusHost {
   handle = (event: KeyboardEvent) => {
     if (this.active && !this.isCurrent(this.active)) this.focus();
     if (event.key === 'Tab') {
+      if (event.defaultPrevented) return;
+      if (traversal.get(this.canvas)?.(event.shiftKey, this.active)) {
+        event.preventDefault();
+        return;
+      }
       const items: Interactive<Styled>[] = [];
       const walk = (node: Element) => {
         if (node instanceof Interactive && node.interactive && !node.disposed) items.push(node);
@@ -111,6 +133,29 @@ class FocusHost {
       this.canvas.removeEventListener('touchstart', this.touch);
       hosts.delete(this.canvas);
     }
+  }
+}
+/** Drop the edit session when a composed control has lost its placement. */
+export function blurDetachedUI(canvas: HTMLCanvasElement) {
+  const host = hosts.get(canvas);
+  if (!host?.active) return;
+  if (!host.isCurrent(host.active)) return host.focus();
+  // An ancestor may still be in the viewport although this editor is fully clipped.
+  let current: Element = host.active;
+  let left = 0,
+    top = 0,
+    right = current.config.width,
+    bottom = current.config.height;
+  while (current.view.parent) {
+    const parent: Element = current.view.parent;
+    const p = parent.view.placements.find((item) => item.child === current)!;
+    if (p.radians) return; // A rectangular clip cannot prove a rotated control invisible.
+    left = Math.max(0, left + p.x);
+    top = Math.max(0, top + p.y);
+    right = Math.min(parent.config.width, right + p.x);
+    bottom = Math.min(parent.config.height, bottom + p.y);
+    if (right <= left || bottom <= top) return host.focus();
+    current = parent;
   }
 }
 export function blurUI(canvas: HTMLCanvasElement) {

@@ -4,7 +4,7 @@ export * from './indicators';
 export * from './input';
 export * from './choice';
 export * from './values';
-export { blurUI, Interactive } from './focus';
+export { blurUI, blurDetachedUI, Interactive, bindFocusTraversal } from './focus';
 export * from './display';
 export * from './canvas';
 export * from './navigation';
