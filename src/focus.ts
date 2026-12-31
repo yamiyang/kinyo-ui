@@ -2,6 +2,13 @@ import { Element, ElementConfig, pickAt } from 'motmot/core';
 import { MotionElement } from './motion';
 import { Styled } from './theme';
 
+// While a layer is painting, root.canvas is its drawing buffer. The input
+// host stays on the DOM canvas across all layers, including the first paint.
+function hostCanvas(root: Element) {
+  const canvas = 'domCanvas' in root.view ? root.view.domCanvas : root.config.canvas ?? root.canvas;
+  return typeof HTMLCanvasElement !== 'undefined' && canvas instanceof HTMLCanvasElement ? canvas : undefined;
+}
+
 export function bounds(node: Element) {
   let x = 0,
     y = 0,
@@ -15,7 +22,7 @@ export function bounds(node: Element) {
     }
     current = parent;
   }
-  const canvas = current.canvas as HTMLCanvasElement;
+  const canvas = hostCanvas(current)!;
   const box = canvas.getBoundingClientRect();
   const sx = box.width / current.config.width,
     sy = box.height / current.config.height;
@@ -178,8 +185,8 @@ export abstract class Interactive<P extends Styled> extends MotionElement<P> {
   created() {
     let root: Element = this;
     while (root.view.parent) root = root.view.parent;
-    if (typeof HTMLCanvasElement !== 'undefined' && root.canvas instanceof HTMLCanvasElement) {
-      const c = root.canvas;
+    const c = hostCanvas(root);
+    if (c) {
       this.host = hosts.get(c) ?? new FocusHost(c, root);
       hosts.set(c, this.host);
       this.host.members.add(this);
