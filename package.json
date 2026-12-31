@@ -14,7 +14,8 @@
     "url": "git+https://github.com/yamiyang/muser-ui.git"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test test/*.test.mjs"
   },
   "peerDependencies": {
     "muser": "^2.0.0-dev.0",

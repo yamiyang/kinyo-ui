@@ -13,6 +13,12 @@ export interface InputProps extends Styled {
   readOnly?: boolean;
   error?: boolean;
   onSubmit?: (value: string) => void;
+  /** Defaults to true on Input and false on Textarea. Shift+Enter always inserts a line in Textarea. */
+  submitOnEnter?: boolean;
+  /** Runs for non-IME keys before the control handles them. preventDefault() cancels its action. */
+  onKeyDown?: (event: KeyboardEvent) => void;
+  onCompositionStart?: (event: CompositionEvent) => void;
+  onCompositionEnd?: (event: CompositionEvent) => void;
   label?: string;
 }
 const lineHeight = 21;
@@ -38,6 +44,37 @@ export class Input extends Interactive<InputProps> {
   private verticalX?: number;
   private preferredRow?: number;
   private drag?: AbortController;
+  private session?: AbortController;
+  /** Also unregister handlers from a detached editor if application code retained it. */
+  protected get editorSignal() {
+    return this.session?.signal;
+  }
+  /** Focus and select a UTF-16 range. With no arguments, select all. */
+  select(start = 0, end?: number) {
+    if (this.disposed || !this.interactive) return;
+    this.focus();
+    const editor = this.editor;
+    if (!editor || this.composing) return;
+    this.preferredRow = this.verticalX = undefined;
+    editor.setSelectionRange(Math.max(0, start), Math.max(0, end ?? editor.value.length));
+    this.showCaret();
+    this.invalidate();
+  }
+  private syncEditor(editor: HTMLTextAreaElement) {
+    const { readOnly, label, placeholder, maxLength, value } = this.props;
+    const name = label ?? placeholder ?? 'Input';
+    if (editor.getAttribute('aria-label') !== name) editor.setAttribute('aria-label', name);
+    if (editor.readOnly !== !!readOnly) editor.readOnly = !!readOnly;
+    if (editor.maxLength !== (maxLength ?? -1)) {
+      if (maxLength === undefined) editor.removeAttribute('maxlength');
+      else editor.maxLength = maxLength;
+    }
+    // Reassigning even an unchanged value can cancel an active IME conversion.
+    if (!this.composing && editor.value !== value) {
+      editor.value = value;
+      this.preferredRow = this.verticalX = undefined;
+    }
+  }
   private layout(value: string) {
     return layoutText(value, {
       measure: brushMeasure(this.brush, this.PR, theme(this.props).font),
@@ -55,10 +92,7 @@ export class Input extends Interactive<InputProps> {
   }
   created() {
     super.created();
-    this.addEventListener('dblclick', () => {
-      this.editor?.select();
-      this.invalidate();
-    });
+    this.addEventListener('dblclick', () => this.select());
   }
   press(x: number, y: number) {
     const e = this.editor;
@@ -90,51 +124,67 @@ export class Input extends Interactive<InputProps> {
     super.focusChanged(active);
     if (!active) {
       this.drag?.abort();
+      this.session?.abort();
+      this.drag = this.session = undefined;
       window.clearInterval(this.blink);
+      this.blink = undefined;
       this.editing = false;
       const old = this.editor;
       this.editor = undefined;
       // A late native edit must not affect a new focus session.
-      if (old) {
-        old.onblur = old.onkeydown = old.oninput = old.onselect = old.onkeyup = null;
-        old.remove();
-      }
+      old?.remove();
       this.composing = false;
       this.preferredRow = this.verticalX = undefined;
       this.shift = this.top = 0;
       return;
     }
     const e = (this.editor = document.createElement('textarea'));
+    const { signal } = (this.session = new AbortController());
+    const current = () => this.editor === e && this.host?.isCurrent(this);
     e.style.cssText =
       'position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;padding:0;border:none;resize:none;font-size:16px;z-index:-1';
-    e.setAttribute('aria-label', this.props.label ?? this.props.placeholder ?? 'Input');
     e.tabIndex = -1;
-    e.value = this.props.value;
-    e.readOnly = !!this.props.readOnly;
+    this.syncEditor(e);
     e.autocomplete = 'off';
     e.spellcheck = false;
-    if (this.props.maxLength !== undefined) e.maxLength = this.props.maxLength;
     const r = bounds(this);
     e.style.left = r.x + 10 + 'px';
     e.style.top = r.y + 10 + 'px';
     document.body.append(e);
     this.editing = true;
-    e.onblur = () => {
-      if (this.host?.active === this) this.host.focus();
-    };
-    e.addEventListener('compositionstart', () => {
-      if (this.editor !== e) return;
-      this.composing = true;
-    });
-    e.addEventListener('compositionend', () => {
-      if (this.editor !== e) return;
-      this.composing = false;
-      this.invalidate();
-    });
+    e.addEventListener(
+      'blur',
+      () => {
+        if (this.host?.active === this) this.host.focus();
+      },
+      { signal }
+    );
+    e.addEventListener(
+      'compositionstart',
+      (ev) => {
+        if (!current() || e.readOnly) return;
+        this.composing = true;
+        this.props.onCompositionStart?.(ev);
+      },
+      { signal }
+    );
+    e.addEventListener(
+      'compositionend',
+      (ev) => {
+        if (!current() || !this.composing) return;
+        this.composing = false;
+        this.invalidate();
+        this.props.onCompositionEnd?.(ev);
+      },
+      { signal }
+    );
     // Native wrapping follows the hidden textarea's 1px width, not the painted lines.
     e.wrap = 'off';
-    e.onkeydown = (ev) => {
-      if (ev.isComposing || this.composing) return;
+    const keyDown = (ev: KeyboardEvent) => {
+      // Safari may send the confirming Enter after compositionend with isComposing=false.
+      if (!current() || ev.isComposing || this.composing || ev.keyCode === 229) return;
+      this.props.onKeyDown?.(ev);
+      if (ev.defaultPrevented || !current()) return;
       if (
         this.multiline &&
         !ev.metaKey &&
@@ -172,38 +222,48 @@ export class Input extends Interactive<InputProps> {
         this.host?.focus();
         this.host?.canvas.focus({ preventScroll: true });
       }
-      if (ev.key === 'Enter' && !this.multiline) {
+      if (ev.key === 'Enter') {
+        const submit = this.props.submitOnEnter ?? !this.multiline;
+        if (this.multiline && (!submit || ev.shiftKey)) return;
         ev.preventDefault();
-        this.props.onSubmit?.(e.value);
+        if (submit && !ev.repeat && !e.readOnly) this.props.onSubmit?.(e.value);
       }
     };
-    e.oninput = () => {
-      this.preferredRow = this.verticalX = undefined;
-      if (!this.multiline && e.value.includes('\n')) e.value = e.value.replace(/\n/g, '');
+    e.addEventListener('keydown', keyDown, { signal });
+    e.addEventListener(
+      'input',
+      () => {
+        if (!current() || e.readOnly) return;
+        this.preferredRow = this.verticalX = undefined;
+        if (!this.multiline && e.value.includes('\n')) e.value = e.value.replace(/\n/g, '');
+        this.showCaret();
+        this.invalidate();
+        this.props.onChange(e.value);
+      },
+      { signal }
+    );
+    const refresh = () => {
+      if (!current()) return;
       this.showCaret();
-      this.props.onChange(e.value);
       this.invalidate();
     };
-    e.onselect = e.onkeyup = () => {
-      this.showCaret();
-      this.invalidate();
-    };
+    e.addEventListener('select', refresh, { signal });
+    e.addEventListener('keyup', refresh, { signal });
     e.focus({ preventScroll: true });
+    if (!current()) return;
     e.setSelectionRange(e.value.length, e.value.length);
     this.showCaret();
   }
   render() {
     return (b: Brush) => {
       void this.state.revision;
+      if (this.props.disabled && this.editing) this.host?.focus();
       const focused = this.state.focused;
       const { width: w, height: h } = this.config,
         t = theme(this.props);
       const { value, placeholder, disabled, error } = this.props;
       const editor = this.editor;
-      if (editor) {
-        editor.readOnly = !!this.props.readOnly;
-        if (!this.composing && editor.value !== value) editor.value = value;
-      }
+      if (editor) this.syncEditor(editor);
       const v = editor?.value ?? value;
       const start = editor?.selectionStart ?? 0,
         end = editor?.selectionEnd ?? 0;

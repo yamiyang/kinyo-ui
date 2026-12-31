@@ -51,22 +51,35 @@ export class AutoComplete extends Input {
     super.focusChanged(active);
     const e = this.editor;
     if (!e) return;
+    const signal = this.editorSignal;
     this.expanded = true;
-    e.addEventListener('compositionstart', () => {
-      if (this.editor === e) this.dismiss();
-    });
+    e.addEventListener(
+      'compositionstart',
+      () => {
+        if (this.editor === e) this.dismiss();
+      },
+      { signal }
+    );
     const refresh = () => {
       if (this.editor !== e || this.composing) return;
       this.expanded = true;
       this.suggest();
     };
-    e.addEventListener('compositionend', refresh);
-    e.addEventListener('input', refresh);
+    e.addEventListener('compositionend', refresh, { signal });
+    e.addEventListener('input', refresh, { signal });
     // Run before Input's native Enter and Escape handlers, except during IME.
     e.addEventListener(
       'keydown',
       (ev) => {
-        if (this.editor !== e || this.composing || ev.isComposing || ev.altKey || ev.ctrlKey || ev.metaKey)
+        if (
+          this.editor !== e ||
+          this.composing ||
+          ev.isComposing ||
+          ev.keyCode === 229 ||
+          ev.altKey ||
+          ev.ctrlKey ||
+          ev.metaKey
+        )
           return;
         if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
           this.expanded = true;
@@ -84,7 +97,7 @@ export class AutoComplete extends Input {
         ev.preventDefault();
         ev.stopImmediatePropagation();
       },
-      true
+      { capture: true, signal }
     );
   }
 
@@ -192,12 +205,7 @@ export class AutoComplete extends Input {
   render() {
     const field = super.render();
     return (b: Brush) => {
-      if (this.props.disabled && this.editing) this.host?.focus();
       field(b);
-      if (this.editor && this.editor.maxLength !== (this.props.maxLength ?? -1)) {
-        if (this.props.maxLength === undefined) this.editor.removeAttribute('maxlength');
-        else this.editor.maxLength = this.props.maxLength;
-      }
       if (this.expanded) this.suggest();
       this.popup?.paint();
     };
@@ -392,12 +400,13 @@ class TagDraft extends Input {
     super.focusChanged(active);
     const e = this.editor;
     if (!e) return;
+    const signal = this.editorSignal;
     if (this.props.full) e.readOnly = true;
     const editable = () => this.editor === e && this.interactive && !this.props.readOnly && !this.composing;
     e.addEventListener(
       'keydown',
       (ev) => {
-        if (ev.isComposing || !editable()) return;
+        if (ev.isComposing || ev.keyCode === 229 || !editable()) return;
         if (ev.key === 'Enter' || separators.test(ev.key)) {
           ev.preventDefault();
           ev.stopImmediatePropagation();
@@ -408,20 +417,23 @@ class TagDraft extends Input {
           if (!ev.repeat) this.props.removeLast();
         }
       },
-      true
+      { capture: true, signal }
     );
-    e.addEventListener('paste', (ev) => {
-      const text = ev.clipboardData?.getData('text/plain');
-      if (!text || !editable() || this.props.full || !separators.test(text)) return;
-      ev.preventDefault();
-      this.props.add(e.value.slice(0, e.selectionStart) + text + e.value.slice(e.selectionEnd));
-      e.value = '';
-    });
+    e.addEventListener(
+      'paste',
+      (ev) => {
+        const text = ev.clipboardData?.getData('text/plain');
+        if (!text || !editable() || this.props.full || !separators.test(text)) return;
+        ev.preventDefault();
+        this.props.add(e.value.slice(0, e.selectionStart) + text + e.value.slice(e.selectionEnd));
+        e.value = '';
+      },
+      { signal }
+    );
   }
   render() {
     const field = super.render();
     return (b: Brush) => {
-      if (this.props.disabled && this.editing) this.host?.focus();
       field(b);
       if (this.editor && this.props.full) this.editor.readOnly = true;
     };

@@ -164,7 +164,7 @@ export abstract class Interactive<P extends Styled> extends MotionElement<P> {
     });
   }
   focus() {
-    if (!this.interactive || !this.host) return;
+    if (this.disposed || !this.interactive || !this.host) return;
     if (!this.editing) this.host.canvas.focus({ preventScroll: true });
     this.host.focus(this);
   }

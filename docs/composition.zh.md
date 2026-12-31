@@ -72,6 +72,10 @@ palette.init({})
 
 将输入组件 `onChange` 收到的值作为新的 `value` 传回。编辑和浮层交互需要主线程上的 HTML 画布。中文输入法和粘贴由隐藏的原生输入控件处理。浮层使用独立画布，在浏览器视口内定位，单独截取根画布时不会包含浮层。卸载时调用 `palette.destroy()`，子组件也会一并释放。
 
+做聊天输入框时，给 `Textarea` 传入 `submitOnEnter: true` 和 `onSubmit(value)`。按 Enter 只发送一次，Shift+Enter 换行，按回车确认输入法候选词不会发送。默认情况下，`Textarea` 按回车换行，单行 `Input` 按回车提交。
+
+用 `onCompositionStart` 和 `onCompositionEnd` 监听输入法合成。其他按键会先触发 `onKeyDown`，可调用 `event.preventDefault()` 接管快捷键。在已挂载的输入组件上调用 `select()` 可聚焦并全选。用 `select(start, end)` 选择指定范围，偏移以 UTF-16 码元计，且不包含结束位置。
+
 ## 更多组合方式
 
 - `Container` 通过 `padding` 和 `maxWidth` 限定居中的内容区。将 `renderContent(box)` 收到的坐标和尺寸传给子组件，使用默认插槽时可读取 `contentBounds`。

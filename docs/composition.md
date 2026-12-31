@@ -72,6 +72,10 @@ palette.init({})
 
 Feed each input’s `onChange` result back as `value`. Keep editing and popups on a main-thread HTML canvas. A hidden native field handles IME composition and paste. Popups use a separate canvas positioned within the browser viewport, so a snapshot of the root alone excludes them. Call `palette.destroy()` when unmounting. It also disposes the children.
 
+For a chat composer, pass `submitOnEnter: true` and `onSubmit(value)` to `Textarea`. Enter sends once, Shift+Enter inserts a newline and confirming an IME candidate does not submit. The default `Textarea` inserts newlines. The default single-line `Input` submits on Enter.
+
+Use `onCompositionStart` and `onCompositionEnd` for IME feedback. For other keys, `onKeyDown` runs before built-in actions. Call `event.preventDefault()` to handle a shortcut yourself. On a mounted field, `select()` focuses and selects all text. Pass `select(start, end)` to select a UTF-16 range with an exclusive end.
+
 ## More combinations
 
 - `Container` centers its content using `padding` and `maxWidth`. Pass the bounds from `renderContent(box)` to children. The default slot can read `contentBounds`.
