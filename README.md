@@ -8,6 +8,12 @@
 
 [Directory](https://yamiyang.github.io/motmot/?lang=en#/components/overview) · [Build a toolbar](docs/composition.md)
 
+Import controls, layout and typography from `motmot-ui`. For standalone use, import `motmot-layout` or `motmot-text` directly. Both paths share the same implementations and text measurement cache.
+
+```ts
+import { Button, layout, layoutText, type LayoutNode, type TextLine } from 'motmot-ui'
+```
+
 [![Live component catalog](docs/controls-en.png)](https://yamiyang.github.io/motmot/?lang=en#/components)
 
 [Image and Video](https://yamiyang.github.io/motmot/?lang=en#/components/media) share four fit modes and rounded clipping. Try fitting the landscape or scrubbing the film, then open either title to copy the TypeScript example with your settings. [Media API and lifecycle](docs/media.md)

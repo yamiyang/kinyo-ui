@@ -19,3 +19,7 @@ export * from './message';
 export * from './drawer';
 export * from './presentation';
 export * from './transfer';
+
+// Forward the same functions and types used by standalone and worker consumers.
+export * from 'motmot-layout';
+export * from 'motmot-text';

@@ -8,6 +8,12 @@
 
 [分类索引](https://yamiyang.github.io/motmot/?lang=zh#/components/overview) · [用布局组件组合工具栏](docs/composition.zh.md)
 
+从 `motmot-ui` 一起导入控件、布局和文字排版。只需算法时，可以单独使用 `motmot-layout` 或 `motmot-text`。两种入口共享相同的实现和文字测量缓存。
+
+```ts
+import { Button, layout, layoutText, type LayoutNode, type TextLine } from 'motmot-ui'
+```
+
 [![可交互的组件库](docs/controls-zh.png)](https://yamiyang.github.io/motmot/?lang=zh#/components)
 
 [图片和视频](https://yamiyang.github.io/motmot/?lang=zh#/components/media)共用四种适配方式和圆角裁切。试着切换图片比例，再拖动短片的进度条。点击组件名称，可以复制当前参数对应的 TypeScript 代码。[媒体 API 与生命周期](docs/media.zh.md)
