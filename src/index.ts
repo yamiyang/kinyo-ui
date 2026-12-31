@@ -20,6 +20,31 @@ export * from './drawer';
 export * from './presentation';
 export * from './transfer';
 
-// Forward the same functions and types used by standalone and worker consumers.
-export * from 'motmot-layout';
-export * from 'motmot-text';
+// The standalone packages ship CommonJS. Explicit re-exports keep the
+// browser entry statically analyzable without pulling in every control.
+export {
+  layout,
+  type Align,
+  type Alignment,
+  type Justify,
+  type LayoutBox,
+  type LayoutNode,
+  type LayoutStyle,
+  type Length,
+} from 'motmot-layout';
+export {
+  brushLabel,
+  brushMeasure,
+  clearMetrics,
+  drawParagraph,
+  drawRuns,
+  drawText,
+  ellipsize,
+  graphemes,
+  layoutText,
+  metrics,
+  type LayoutOptions,
+  type Measure,
+  type TextLine,
+  type TextRun,
+} from 'motmot-text';
