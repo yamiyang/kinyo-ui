@@ -1,5 +1,5 @@
-import { brushMeasure, brushLabel, graphemes, drawText } from 'muser-text';
-import { Brush, Element, ElementConfig } from 'muser';
+import { brushMeasure, brushLabel, graphemes, drawText } from 'motmot-text';
+import { Brush, Element, ElementConfig } from 'motmot/core';
 import { Interactive } from './focus';
 import { theme, Styled } from './theme';
 import { panel, showPopup } from './popup';

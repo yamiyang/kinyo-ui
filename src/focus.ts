@@ -1,4 +1,4 @@
-import { Element, ElementConfig, pickAt } from 'muser';
+import { Element, ElementConfig, pickAt } from 'motmot/core';
 import { MotionElement } from './motion';
 import { Styled } from './theme';
 

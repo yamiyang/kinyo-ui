@@ -1,11 +1,11 @@
 # Images and video
 
-[简体中文](media.zh.md) · [Try the canvas demos](https://yamiyang.github.io/muser/?lang=en#/components/media) · [Setup](https://yamiyang.github.io/muser/?lang=en#/docs/ecosystem)
+[简体中文](media.zh.md) · [Try the canvas demos](https://yamiyang.github.io/motmot/?lang=en#/components/media) · [Setup](https://yamiyang.github.io/motmot/?lang=en#/docs/ecosystem)
 
-Start with `<canvas id="photo"></canvas><canvas id="film"></canvas>` and point the URLs at your own files. Dimensions and corner radii use logical pixels. Muser applies the canvas pixel ratio.
+Start with `<canvas id="photo"></canvas><canvas id="film"></canvas>` and point the URLs at your own files. Dimensions and corner radii use logical pixels. Motmot applies the canvas pixel ratio.
 
 ```ts
-import { Image as CanvasImage, Video } from 'muser-ui'
+import { Image as CanvasImage, Video } from 'motmot-ui'
 
 const photo = new CanvasImage({
   canvas: document.querySelector<HTMLCanvasElement>('#photo')!,
@@ -44,7 +44,7 @@ Click the picture or press Space or Enter to play and pause. Drag the timeline o
 - `autoplay` and `loop` default to false. Browsers can block playback, so handle rejections from `play()`. The supported `playbackRate` range is 0.25 to 4. The default `preload` is `metadata` with a poster and `auto` otherwise.
 - Subscribe with `onLoadedMetadata(duration, width, height)`, `onPlay`, `onPause`, `onTimeUpdate(seconds, duration)`, `onMutedChange(muted)`, `onEnded` and `onError(error)`.
 
-A detached HTMLVideoElement decodes the video. Muser paints the picture and controls on the canvas. Video needs a main-thread DOM environment and a codec the browser supports. Playback follows decoded frames when available. Pausing stops the frame loop.
+A detached HTMLVideoElement decodes the video. Motmot paints the picture and controls on the canvas. Video needs a main-thread DOM environment and a codec the browser supports. Playback follows decoded frames when available. Pausing stops the frame loop.
 
 ## Updates and cleanup
 

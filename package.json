@@ -1,7 +1,7 @@
 {
-  "name": "muser-ui",
+  "name": "motmot-ui",
   "version": "2.0.0-dev.1",
-  "description": "Themeable controls for Muser",
+  "description": "Themeable controls for Motmot",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
@@ -11,19 +11,19 @@
   "author": "YAMI",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yamiyang/muser-ui.git"
+    "url": "git+https://github.com/yamiyang/motmot-ui.git"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "test": "npm run build && node --test test/*.test.mjs"
   },
   "peerDependencies": {
-    "muser": "^2.0.0-dev.0",
-    "muser-text": "^2.0.0-dev.0"
+    "motmot": "^2.0.0-dev.0",
+    "motmot-text": "^2.0.0-dev.0"
   },
   "devDependencies": {
     "typescript": "4.9.5",
-    "muser": "file:../muser",
-    "muser-text": "file:../muser-text"
+    "motmot": "file:../motmot",
+    "motmot-text": "file:../motmot-text"
   }
 }

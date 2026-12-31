@@ -1,5 +1,5 @@
-import { Brush, Element, ElementConfig, useElement } from 'muser';
-import { brushLabel, brushMeasure, ellipsize, layoutText } from 'muser-text';
+import { Brush, Element, ElementConfig, useElement } from 'motmot/core';
+import { brushLabel, brushMeasure, ellipsize, layoutText } from 'motmot-text';
 import { Styled, theme } from './theme';
 import { option, Option } from './choice';
 import { Button, ButtonProps } from './controls';

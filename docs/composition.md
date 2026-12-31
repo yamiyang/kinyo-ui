@@ -1,12 +1,12 @@
 # Build a tool palette on one canvas
 
-[简体中文](composition.zh.md) · [Setup](https://yamiyang.github.io/muser/?lang=en#/docs/ecosystem) · [Try the components](https://yamiyang.github.io/muser/?lang=en#/components)
+[简体中文](composition.zh.md) · [Setup](https://yamiyang.github.io/motmot/?lang=en#/docs/ecosystem) · [Try the components](https://yamiyang.github.io/motmot/?lang=en#/components)
 
 Run this in a browser TypeScript entry point after the page body exists. Click any tool. Only the selected button stays filled across the three groups. Drag the bottom divider to resize the last two buttons.
 
 ```ts
-import { Element, useElement } from 'muser'
-import { Button, Grid, Splitter, Stack, type Cell } from 'muser-ui'
+import { Element, useElement } from 'motmot/core'
+import { Button, Grid, Splitter, Stack, type Cell } from 'motmot-ui'
 
 class Palette extends Element {
   state = { tool: 'Move', split: 40 }
@@ -50,7 +50,7 @@ palette.init({})
 
 ## How the layout works
 
-- Each layout calls `renderItem(item, box, index)` during its own paint. Give `useElement` a stable key unique among siblings. The palette uses unique tool names. Use IDs if labels can change. Pass the cell dimensions to the child and its local coordinates to `.paste()`. Muser handles the pixel ratio.
+- Each layout calls `renderItem(item, box, index)` during its own paint. Give `useElement` a stable key unique among siblings. The palette uses unique tool names. Use IDs if labels can change. Pass the cell dimensions to the child and its local coordinates to `.paste()`. Motmot handles the pixel ratio.
 - `Stack` divides a row by `weights`. Set `direction` to `'column'` for a vertical stack. `Grid` fills each row from left to right using the requested number of `columns`. Both default to an 8-pixel `gap`. Omit `renderItem` to display the item labels.
 - `Splitter` divides two panes. Its `value` is the first pane’s percentage after reserving the handle. The parent stores each `onChange` result and passes it back as `value`. Focus the handle and use Left, Right, Home or End to adjust it.
 

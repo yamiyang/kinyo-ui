@@ -1,5 +1,5 @@
-import type { Brush } from 'muser';
-import { brushLabel, drawText, layoutText, metrics } from 'muser-text';
+import type { Brush } from 'motmot/core';
+import { brushLabel, drawText, layoutText, metrics } from 'motmot-text';
 import { option, type Option } from './choice';
 import { Interactive } from './focus';
 import { panel, type Popup, showPopup, webField } from './popup';

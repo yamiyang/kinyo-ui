@@ -1,4 +1,4 @@
-import type { Brush, Element } from 'muser';
+import type { Brush, Element } from 'motmot/core';
 import { bounds, type Interactive } from './focus';
 import type { Styled, Theme } from './theme';
 

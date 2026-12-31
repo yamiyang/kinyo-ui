@@ -1,5 +1,5 @@
-import { layoutText, brushMeasure, brushLabel } from 'muser-text';
-import { Brush } from 'muser';
+import { layoutText, brushMeasure, brushLabel } from 'motmot-text';
+import { Brush } from 'motmot/core';
 import { Interactive, bounds } from './focus';
 import { webField } from './popup';
 import { Styled, theme } from './theme';

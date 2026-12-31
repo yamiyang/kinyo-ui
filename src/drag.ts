@@ -1,4 +1,4 @@
-import type { Element } from 'muser';
+import type { Element } from 'motmot/core';
 import type { Interactive } from './focus';
 import type { Styled } from './theme';
 

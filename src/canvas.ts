@@ -1,5 +1,5 @@
-import { drawText } from 'muser-text';
-import { Brush } from 'muser';
+import { drawText } from 'motmot-text';
+import { Brush } from 'motmot/core';
 import { Styled, theme, Theme } from './theme';
 import { Drag } from './drag';
 import { Interactive } from './focus';

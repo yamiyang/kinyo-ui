@@ -1,5 +1,5 @@
-import { Brush, Element, ElementConfig } from 'muser';
-import { drawText, layoutText, metrics } from 'muser-text';
+import { Brush, Element, ElementConfig } from 'motmot/core';
+import { drawText, layoutText, metrics } from 'motmot-text';
 import { Styled, Theme, theme } from './theme';
 
 type Context = CanvasRenderingContext2D;
@@ -115,7 +115,7 @@ export class Card extends DataView<CardProps> {
         drawText(c, text, body.x, body.y + body.height / 2 + (i - (count - 1) / 2) * 18, body.width);
       }
     }
-    // The Muser brush and child placements already apply their pixel ratio.
+    // The Motmot brush and child placements already apply their pixel ratio.
     c.scale(1 / this.PR, 1 / this.PR);
     this.slot();
   }

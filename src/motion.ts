@@ -1,4 +1,4 @@
-import { Element } from 'muser';
+import { Element } from 'motmot/core';
 import { Styled } from './theme';
 
 type Spring = { value: number; speed: number; time: number; target: number };
@@ -56,7 +56,7 @@ export abstract class MotionElement<P extends Styled> extends Element<P> {
     void this.setState({ revision: this.state.revision + 1 });
   }
 
-  // Schedule through Muser once the painter has finished collecting dependencies.
+  // Schedule through Motmot once the painter has finished collecting dependencies.
   // A second requestAnimationFrame here would halve the effective frame rate.
   protected advance() {
     if (this.pending) return;

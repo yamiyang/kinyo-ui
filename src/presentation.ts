@@ -1,5 +1,5 @@
-import type { Brush } from 'muser';
-import { brushLabel } from 'muser-text';
+import type { Brush } from 'motmot/core';
+import { brushLabel } from 'motmot-text';
 import { Interactive } from './focus';
 import type { Cell } from './layout';
 import { type Styled, type Theme, theme } from './theme';

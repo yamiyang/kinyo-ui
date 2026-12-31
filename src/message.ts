@@ -1,5 +1,5 @@
-import { Brush, Element, ElementConfig } from 'muser';
-import { brushLabel } from 'muser-text';
+import { Brush, Element, ElementConfig } from 'motmot/core';
+import { brushLabel } from 'motmot-text';
 import { Styled, theme } from './theme';
 
 export interface MessageProps extends Styled {

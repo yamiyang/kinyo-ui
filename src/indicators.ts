@@ -1,6 +1,6 @@
-import { brushLabel } from 'muser-text';
+import { brushLabel } from 'motmot-text';
 import { MotionElement } from './motion';
-import { Element, Brush, ElementConfig } from 'muser';
+import { Element, Brush, ElementConfig } from 'motmot/core';
 import { Styled, theme } from './theme';
 
 export interface BadgeProps extends Styled {

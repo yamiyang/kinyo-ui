@@ -1,5 +1,5 @@
-import type { Brush } from 'muser';
-import { drawText } from 'muser-text';
+import type { Brush } from 'motmot/core';
+import { drawText } from 'motmot-text';
 import { type ChoiceProps, option } from './choice';
 import { Interactive } from './focus';
 import { canAnimate, SpringTracks } from './motion';

@@ -1,5 +1,5 @@
-import { Brush, Element, ElementConfig } from 'muser';
-import { brushLabel } from 'muser-text';
+import { Brush, Element, ElementConfig } from 'motmot/core';
+import { brushLabel } from 'motmot-text';
 import { Styled, theme } from './theme';
 
 export type MediaFit = 'cover' | 'contain' | 'fill' | 'none';
@@ -28,7 +28,7 @@ function dimensions(source: CanvasImageSource): [number, number] {
 }
 
 /** Draw into a media component's full surface. The canvas clips excess pixels
- * for cover/none. Brush.image applies DPR and tracks sampled Muser surfaces. */
+ * for cover/none. Brush.image applies DPR and tracks sampled Motmot surfaces. */
 export function drawMedia(
   b: Brush,
   source: CanvasImageSource,

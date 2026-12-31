@@ -1,5 +1,5 @@
-import { Brush, useElement } from 'muser';
-import { drawText } from 'muser-text';
+import { Brush, useElement } from 'motmot/core';
+import { drawText } from 'motmot-text';
 import { Drag } from './drag';
 import { Interactive } from './focus';
 import { Image, drawMedia, MediaFit } from './image';
@@ -34,7 +34,7 @@ function clock(seconds: number) {
   return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
 }
 
-/** A detached media element decodes frames. The picture and controls share the Muser surface. */
+/** A detached media element decodes frames. The picture and controls share the Motmot surface. */
 export class Video extends Interactive<VideoProps> {
   private media?: HTMLVideoElement;
   private listeners?: AbortController;
