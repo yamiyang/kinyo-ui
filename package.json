@@ -19,11 +19,13 @@
   },
   "peerDependencies": {
     "motmot": "^2.0.0-dev.0",
+    "motmot-layout": "^2.0.0-dev.0",
     "motmot-text": "^2.0.0-dev.0"
   },
   "devDependencies": {
     "typescript": "4.9.5",
     "motmot": "file:../motmot",
+    "motmot-layout": "file:../motmot-layout",
     "motmot-text": "file:../motmot-text"
   }
 }
