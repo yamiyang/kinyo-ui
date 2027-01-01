@@ -49,4 +49,4 @@ import { Button, layout, layoutText, type LayoutNode, type TextLine } from '@kin
 
 [NavigationBar](https://yamiyang.github.io/kinyo/?lang=zh#/components/NavigationBar) 与官网顶部导航共用绘制代码。用 `options` 传入标签数组，`value` 指定当前标签，在 `onChange(value)` 中更新选择。根据滚动位置设置 `expanded`，默认值为 `false`。左右方向键可切换选项，开启「减少动态效果」后会跳过过渡。
 
-[基础控件](https://yamiyang.github.io/kinyo/?lang=zh#/components/Select) · [Canvas 动效](https://yamiyang.github.io/kinyo/?lang=zh#/components/canvas) · [Kinyo 生态](https://github.com/yamiyang/kinyo/blob/master/README_CN.md)
+[基础控件](https://yamiyang.github.io/kinyo/?lang=zh#/components/Select) · [Canvas 动效](https://yamiyang.github.io/kinyo/?lang=zh#/components/canvas) · [Kinyo 生态](https://github.com/yamiyang/kinyo/blob/main/README_CN.md)
