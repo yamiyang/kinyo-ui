@@ -1,4 +1,4 @@
-import { mot, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerSurface } from 'motmot/runtime';
 import type { RenderNode } from 'motmot/core';
 import { behavior } from './behavior';
 import { useInteractive, type Interactive } from './focus';
@@ -61,7 +61,7 @@ function gapSize(space: number, count: number, gap?: number) {
   return count <= 1 ? 0 : Math.max(0, Math.min(space / (count - 1), finite(gap, 8)));
 }
 
-export const StackLayer = /* @__PURE__ */ mot<StackProps>(
+export const StackLayer = /* @__PURE__ */ component<StackProps>(
   'layer',
   (scope) => {
     const ui = scope.node;
@@ -96,7 +96,7 @@ export const StackLayer = /* @__PURE__ */ mot<StackProps>(
 export type Stack = RenderNode<StackProps>;
 export const Stack = StackLayer.surface as LayerSurface<Stack>;
 
-export const GridLayer = /* @__PURE__ */ mot<GridProps>(
+export const GridLayer = /* @__PURE__ */ component<GridProps>(
   'layer',
   (scope) => {
     const ui = scope.node;
@@ -125,7 +125,7 @@ export const GridLayer = /* @__PURE__ */ mot<GridProps>(
 export type Grid = RenderNode<GridProps>;
 export const Grid = GridLayer.surface as LayerSurface<Grid>;
 
-export const SplitterLayer = /* @__PURE__ */ mot<SplitterProps>(
+export const SplitterLayer = /* @__PURE__ */ component<SplitterProps>(
   'layer',
   (scope) => {
     const base = useInteractive(scope);
@@ -202,7 +202,7 @@ export interface ContainerProps extends Styled {
 
 /** A centered, padded column. Content bounds and child placements use logical pixels. */
 
-export const ContainerLayer = /* @__PURE__ */ mot<ContainerProps>(
+export const ContainerLayer = /* @__PURE__ */ component<ContainerProps>(
   'layer',
   (scope) => {
     const ui = behavior(scope.node, {

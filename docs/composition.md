@@ -5,11 +5,11 @@
 Run this in a browser TypeScript entry point after the page body exists. Click any tool. Only the selected button stays filled across the three groups. Drag the bottom divider to resize the last two buttons.
 
 ```ts
-import { createApp, mot } from 'motmot'
-import { useRenderNode } from 'motmot/core'
-import { Button, Grid, Splitter, Stack, type Cell } from 'motmot-ui/layers'
+import { createApp, component } from '@kinyo/ui'
+import { useRenderNode } from '@kinyo/ui/core'
+import { Button, Grid, Splitter, Stack, type Cell } from '@kinyo/ui/layers'
 
-const Palette = mot('layer', ({ node, signal }) => {
+const Palette = component('layer', ({ node, signal }) => {
   const tool = signal('Move')
   const split = signal(40)
   return () => {
@@ -47,7 +47,7 @@ app.render(Palette({}))
 
 ## How the layout works
 
-- Each layout calls `renderItem(item, box, index)` during its own paint. Give `useRenderNode` a stable key unique among siblings. The palette uses unique tool names. Use IDs if labels can change. Pass the cell dimensions to the child and its local coordinates to `.paste()`. Motmot handles the pixel ratio.
+- Each layout calls `renderItem(item, box, index)` during its own paint. Give `useRenderNode` a stable key unique among siblings. The palette uses unique tool names. Use IDs if labels can change. Pass the cell dimensions to the child and its local coordinates to `.paste()`. Kinyo handles the pixel ratio.
 - `Stack` divides a row by `weights`. Set `direction` to `'column'` for a vertical stack. `Grid` fills each row from left to right using the requested number of `columns`. Both default to an 8-pixel `gap`. Omit `renderItem` to display the item labels.
 - `Splitter` divides two panes. Its `value` is the first pane’s percentage after reserving the handle. The parent stores each `onChange` result and passes it back as `value`. Focus the handle and use Left, Right, Home or End to adjust it.
 

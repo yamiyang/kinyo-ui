@@ -1,4 +1,4 @@
-import { mot, type LayerScope, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerScope, type LayerSurface } from 'motmot/runtime';
 import type { RenderNode } from 'motmot/core';
 import { behavior } from './behavior';
 
@@ -62,7 +62,7 @@ export interface CardProps extends Styled {
   extra?: string;
 }
 
-export const CardLayer = /* @__PURE__ */ mot<CardProps>(
+export const CardLayer = /* @__PURE__ */ component<CardProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = useDataView(scope);
@@ -164,7 +164,7 @@ function format(value: number, locale: string, precision?: number) {
   return formatter.format(value);
 }
 
-export const StatisticLayer = /* @__PURE__ */ mot<StatisticProps>(
+export const StatisticLayer = /* @__PURE__ */ component<StatisticProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = useDataView(scope);
@@ -256,7 +256,7 @@ function useMessage<P extends EmptyProps>(scope: LayerScope<P>) {
   return { ui, paint: paintBase };
 }
 
-export const EmptyLayer = /* @__PURE__ */ mot<EmptyProps>(
+export const EmptyLayer = /* @__PURE__ */ component<EmptyProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = useMessage(scope);
@@ -295,7 +295,7 @@ const symbols = {
   info: 'M0 8V-1M0 -7V-7.1',
 };
 
-export const ResultLayer = /* @__PURE__ */ mot<ResultProps>(
+export const ResultLayer = /* @__PURE__ */ component<ResultProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = useMessage(scope);
@@ -335,7 +335,7 @@ function rows(count: number, height: number) {
   return { shown, total, step: height / total };
 }
 
-export const DescriptionsLayer = /* @__PURE__ */ mot<DescriptionsProps>(
+export const DescriptionsLayer = /* @__PURE__ */ component<DescriptionsProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = useDataView(scope);
@@ -375,7 +375,7 @@ export const DescriptionsLayer = /* @__PURE__ */ mot<DescriptionsProps>(
 export type Descriptions = RenderNode<DescriptionsProps>;
 export const Descriptions = DescriptionsLayer.surface as LayerSurface<Descriptions>;
 
-export const TimelineLayer = /* @__PURE__ */ mot<TimelineProps>(
+export const TimelineLayer = /* @__PURE__ */ component<TimelineProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = useDataView(scope);

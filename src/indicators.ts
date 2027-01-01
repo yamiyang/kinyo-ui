@@ -1,4 +1,4 @@
-import { mot, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerSurface } from 'motmot/runtime';
 import type { RenderNode } from 'motmot/core';
 
 import { brushLabel } from 'motmot-text';
@@ -12,7 +12,7 @@ export interface BadgeProps extends Styled {
   background?: string;
 }
 
-export const BadgeLayer = /* @__PURE__ */ mot<BadgeProps>(
+export const BadgeLayer = /* @__PURE__ */ component<BadgeProps>(
   'layer',
   (scope) => {
     const ui = scope.node;
@@ -40,7 +40,7 @@ export interface ProgressProps extends Styled {
   color?: string;
 }
 
-export const ProgressLayer = /* @__PURE__ */ mot<ProgressProps>(
+export const ProgressLayer = /* @__PURE__ */ component<ProgressProps>(
   'layer',
   (scope) => {
     const ui = useMotion(scope);

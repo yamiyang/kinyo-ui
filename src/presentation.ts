@@ -1,4 +1,4 @@
-import { mot, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerSurface } from 'motmot/runtime';
 
 import { behavior } from './behavior';
 import { useInteractive, type Interactive } from './focus';
@@ -65,7 +65,7 @@ function initialDate(value: string) {
   return new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
 }
 
-export const CalendarLayer = /* @__PURE__ */ mot<CalendarProps>(
+export const CalendarLayer = /* @__PURE__ */ component<CalendarProps>(
   'layer',
   (scope) => {
     const base = useInteractive(scope);
@@ -237,7 +237,7 @@ export interface CarouselProps extends Styled {
 
 const wrap = (i: number, n: number) => ((i % n) + n) % n;
 
-export const CarouselLayer = /* @__PURE__ */ mot<CarouselProps>(
+export const CarouselLayer = /* @__PURE__ */ component<CarouselProps>(
   'layer',
   (scope) => {
     const base = useInteractive(scope);

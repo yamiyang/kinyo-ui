@@ -1,4 +1,4 @@
-import { mot, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerSurface } from 'motmot/runtime';
 import type { RenderNode } from 'motmot/core';
 import { behavior } from './behavior';
 
@@ -60,7 +60,7 @@ interface Resource {
   release?: () => void;
 }
 
-export const ImageLayer = /* @__PURE__ */ mot<ImageProps>(
+export const ImageLayer = /* @__PURE__ */ component<ImageProps>(
   'layer',
   (scope) => {
     const ui = behavior(scope.node, {

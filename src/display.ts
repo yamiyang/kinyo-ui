@@ -1,4 +1,4 @@
-import { mot, type LayerScope, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerScope, type LayerSurface } from 'motmot/runtime';
 import type { RenderNode } from 'motmot/core';
 import { behavior } from './behavior';
 import { useInteractive, type Interactive } from './focus';
@@ -12,7 +12,7 @@ export interface LabelProps extends Styled {
   text: string;
 }
 
-export const AvatarLayer = /* @__PURE__ */ mot<LabelProps>(
+export const AvatarLayer = /* @__PURE__ */ component<LabelProps>(
   'layer',
   (scope) => {
     const ui = scope.node;
@@ -33,7 +33,7 @@ export const AvatarLayer = /* @__PURE__ */ mot<LabelProps>(
 export type Avatar = RenderNode<LabelProps>;
 export const Avatar = AvatarLayer.surface as LayerSurface<Avatar>;
 
-export const DividerLayer = /* @__PURE__ */ mot<LabelProps>(
+export const DividerLayer = /* @__PURE__ */ component<LabelProps>(
   'layer',
   (scope) => {
     const ui = scope.node;
@@ -61,7 +61,7 @@ export const DividerLayer = /* @__PURE__ */ mot<LabelProps>(
 export type Divider = RenderNode<LabelProps>;
 export const Divider = DividerLayer.surface as LayerSurface<Divider>;
 
-export const SkeletonLayer = /* @__PURE__ */ mot<Styled & { rows?: number }>(
+export const SkeletonLayer = /* @__PURE__ */ component<Styled & { rows?: number }>(
   'layer',
   (scope) => {
     const ui = scope.node;
@@ -87,7 +87,7 @@ export const SkeletonLayer = /* @__PURE__ */ mot<Styled & { rows?: number }>(
 export type Skeleton = RenderNode<Styled & { rows?: number }>;
 export const Skeleton = SkeletonLayer.surface as LayerSurface<Skeleton>;
 
-export const AlertLayer = /* @__PURE__ */ mot<
+export const AlertLayer = /* @__PURE__ */ component<
   LabelProps & { type?: 'info' | 'success' | 'warning' | 'error' }
 >(
   'layer',
@@ -167,7 +167,7 @@ function useBreadcrumb(scope: LayerScope<NavProps>) {
   return { ui, paint };
 }
 
-export const BreadcrumbLayer = /* @__PURE__ */ mot<NavProps>(
+export const BreadcrumbLayer = /* @__PURE__ */ component<NavProps>(
   'layer',
   (scope) => {
     return useBreadcrumb(scope).paint;
@@ -177,7 +177,7 @@ export const BreadcrumbLayer = /* @__PURE__ */ mot<NavProps>(
 export type Breadcrumb = Interactive<NavProps>;
 export const Breadcrumb = BreadcrumbLayer.surface as LayerSurface<Breadcrumb>;
 
-export const StepsLayer = /* @__PURE__ */ mot<NavProps>(
+export const StepsLayer = /* @__PURE__ */ component<NavProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = useBreadcrumb(scope);
@@ -217,7 +217,7 @@ export interface CollapseProps extends Styled {
   onChange: (open: boolean) => void;
 }
 
-export const CollapseLayer = /* @__PURE__ */ mot<CollapseProps>(
+export const CollapseLayer = /* @__PURE__ */ component<CollapseProps>(
   'layer',
   (scope) => {
     const ui = behavior(useInteractive(scope), {
@@ -262,7 +262,7 @@ export interface DialogProps extends Styled {
   onCancel?: () => void;
 }
 
-export const DialogLayer = /* @__PURE__ */ mot<DialogProps>(
+export const DialogLayer = /* @__PURE__ */ component<DialogProps>(
   'layer',
   (scope) => {
     const base = useInteractive(scope);
@@ -356,7 +356,7 @@ export interface TagProps extends LabelProps {
   onChange: (next: boolean) => void;
 }
 
-export const TagLayer = /* @__PURE__ */ mot<TagProps>(
+export const TagLayer = /* @__PURE__ */ component<TagProps>(
   'layer',
   (scope) => {
     const ui = behavior(useInteractive(scope), {
@@ -386,7 +386,7 @@ export const TagLayer = /* @__PURE__ */ mot<TagProps>(
 export type Tag = Interactive<TagProps>;
 export const Tag = TagLayer.surface as LayerSurface<Tag>;
 
-export const TooltipLayer = /* @__PURE__ */ mot<LabelProps & { tip: string }>(
+export const TooltipLayer = /* @__PURE__ */ component<LabelProps & { tip: string }>(
   'layer',
   (scope) => {
     const ui = behavior(useInteractive(scope), { activate() {} });
@@ -425,7 +425,7 @@ export const TooltipLayer = /* @__PURE__ */ mot<LabelProps & { tip: string }>(
 export type Tooltip = Interactive<LabelProps & { tip: string }>;
 export const Tooltip = TooltipLayer.surface as LayerSurface<Tooltip>;
 
-export const SpinnerLayer = /* @__PURE__ */ mot<Styled>(
+export const SpinnerLayer = /* @__PURE__ */ component<Styled>(
   'layer',
   (scope) => {
     const frame = scope.signal(0);
@@ -481,7 +481,7 @@ export interface TreeProps extends Styled {
   onChange: (id: string) => void;
 }
 
-export const TreeLayer = /* @__PURE__ */ mot<TreeProps>(
+export const TreeLayer = /* @__PURE__ */ component<TreeProps>(
   'layer',
   (scope) => {
     const base = useInteractive(scope);

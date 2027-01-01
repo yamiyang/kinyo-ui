@@ -5,7 +5,7 @@
 页面中准备两个画布 `<canvas id="photo"></canvas><canvas id="film"></canvas>`。将下方路径指向自己的图片和短片。宽高与圆角都使用逻辑像素，组件会按画布的像素比绘制。
 
 ```ts
-import { Image as CanvasImage, Video } from 'motmot-ui/layers'
+import { Image as CanvasImage, Video } from '@kinyo/ui/layers'
 
 const photo = new CanvasImage({
   canvas: document.querySelector<HTMLCanvasElement>('#photo')!,
@@ -44,7 +44,7 @@ film.init({
 - `autoplay` 和 `loop` 默认关闭。浏览器可能拒绝自动播放，程序调用方应处理 `play()` 返回的 Promise。`playbackRate` 范围为 0.25 至 4。带封面时 `preload` 默认取 `metadata`，否则取 `auto`。
 - 通过 `onLoadedMetadata(duration, width, height)`、`onPlay`、`onPause`、`onTimeUpdate(seconds, duration)`、`onMutedChange(muted)`、`onEnded` 和 `onError(error)` 订阅事件。
 
-视频使用独立的 HTMLVideoElement 解码，不插入页面。画面与控件都由 Motmot 绘制。视频需要主线程 DOM 环境和浏览器支持的编码。播放时优先跟随解码帧，暂停后停止帧循环。
+视频使用独立的 HTMLVideoElement 解码，不插入页面。画面与控件都由 Kinyo 绘制。视频需要主线程 DOM 环境和浏览器支持的编码。播放时优先跟随解码帧，暂停后停止帧循环。
 
 ## 换源与卸载
 

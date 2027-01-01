@@ -1,4 +1,4 @@
-import { mot, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerSurface } from 'motmot/runtime';
 
 import { behavior } from './behavior';
 import { useInteractive, type Interactive } from './focus';
@@ -65,7 +65,7 @@ export interface WaveSliderProps extends NumericProps {
   samples?: readonly number[];
 }
 
-export const WaveSliderLayer = /* @__PURE__ */ mot<WaveSliderProps>(
+export const WaveSliderLayer = /* @__PURE__ */ component<WaveSliderProps>(
   'layer',
   (scope) => {
     const ui = useRangeControl(scope);
@@ -119,7 +119,7 @@ export const WaveSlider = WaveSliderLayer.surface as LayerSurface<WaveSlider>;
 const start = pi * 0.75,
   sweep = pi * 1.5;
 
-export const OrbitDialLayer = /* @__PURE__ */ mot<NumericProps>(
+export const OrbitDialLayer = /* @__PURE__ */ component<NumericProps>(
   'layer',
   (scope) => {
     const ui = behavior(useRangeControl(scope), {
@@ -185,7 +185,7 @@ export interface FieldPadProps extends Styled {
   onChange: (point: { x: number; y: number }) => void;
 }
 
-export const FieldPadLayer = /* @__PURE__ */ mot<FieldPadProps>(
+export const FieldPadLayer = /* @__PURE__ */ component<FieldPadProps>(
   'layer',
   (scope) => {
     const base = useInteractive(scope);
@@ -282,7 +282,7 @@ export const FieldPadLayer = /* @__PURE__ */ mot<FieldPadProps>(
 export type FieldPad = Interactive<FieldPadProps>;
 export const FieldPad = FieldPadLayer.surface as LayerSurface<FieldPad>;
 
-export const LiquidGaugeLayer = /* @__PURE__ */ mot<NumericProps>(
+export const LiquidGaugeLayer = /* @__PURE__ */ component<NumericProps>(
   'layer',
   (scope) => {
     const ui = behavior(useRangeControl(scope), {
@@ -358,7 +358,7 @@ export const LiquidGaugeLayer = /* @__PURE__ */ mot<NumericProps>(
 export type LiquidGauge = Interactive<NumericProps>;
 export const LiquidGauge = LiquidGaugeLayer.surface as LayerSurface<LiquidGauge>;
 
-export const SpectrumPickerLayer = /* @__PURE__ */ mot<NumericProps>(
+export const SpectrumPickerLayer = /* @__PURE__ */ component<NumericProps>(
   'layer',
   (scope) => {
     const ui = behavior(useRangeControl(scope), {

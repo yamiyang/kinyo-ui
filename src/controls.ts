@@ -1,4 +1,4 @@
-import { mot, type LayerScope, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerScope, type LayerSurface } from 'motmot/runtime';
 
 import { behavior } from './behavior';
 import { useInteractive, type Interactive } from './focus';
@@ -115,7 +115,7 @@ export interface ButtonProps extends Styled {
   };
 }
 
-export const ButtonLayer = /* @__PURE__ */ mot<ButtonProps>(
+export const ButtonLayer = /* @__PURE__ */ component<ButtonProps>(
   'layer',
   (scope) => {
     const ui = behavior(usePressable(scope), {
@@ -185,7 +185,7 @@ export interface ToggleProps extends Styled {
   onChange: (next: boolean) => void;
 }
 
-export const CheckboxLayer = /* @__PURE__ */ mot<ToggleProps>(
+export const CheckboxLayer = /* @__PURE__ */ component<ToggleProps>(
   'layer',
   (scope) => {
     const ui = behavior(usePressable(scope), {
@@ -232,7 +232,7 @@ export const CheckboxLayer = /* @__PURE__ */ mot<ToggleProps>(
 export type Checkbox = Interactive<ToggleProps>;
 export const Checkbox = CheckboxLayer.surface as LayerSurface<Checkbox>;
 
-export const SwitchLayer = /* @__PURE__ */ mot<ToggleProps>(
+export const SwitchLayer = /* @__PURE__ */ component<ToggleProps>(
   'layer',
   (scope) => {
     const ui = behavior(usePressable(scope), {
@@ -287,7 +287,7 @@ export interface LinkProps extends Styled {
   text: string;
 }
 
-export const LinkLayer = /* @__PURE__ */ mot<LinkProps>(
+export const LinkLayer = /* @__PURE__ */ component<LinkProps>(
   'layer',
   (scope) => {
     const ui = behavior(useInteractive(scope), {

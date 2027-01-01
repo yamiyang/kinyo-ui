@@ -1,4 +1,4 @@
-import { mot, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerSurface } from 'motmot/runtime';
 import type { RenderNode } from 'motmot/core';
 import { behavior } from './behavior';
 import { useInteractive, type Interactive } from './focus';
@@ -17,7 +17,7 @@ export interface AutoCompleteProps extends InputProps {
 const rowHeight = 35;
 const maxRows = 6;
 
-export const AutoCompleteLayer = /* @__PURE__ */ mot<AutoCompleteProps>(
+export const AutoCompleteLayer = /* @__PURE__ */ component<AutoCompleteProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = useInput(scope);
@@ -226,7 +226,7 @@ export interface InputOTPProps extends Styled {
 
 /** One input preserves native selection, paste and one-time-code autofill across cells. */
 
-export const InputOTPLayer = /* @__PURE__ */ mot<InputOTPProps>(
+export const InputOTPLayer = /* @__PURE__ */ component<InputOTPProps>(
   'layer',
   (scope) => {
     const base = useInteractive(scope);
@@ -402,7 +402,7 @@ interface DraftProps extends InputProps {
 }
 const separators = /[,，\n]/;
 
-const TagDraftLayer = /* @__PURE__ */ mot<DraftProps>(
+const TagDraftLayer = /* @__PURE__ */ component<DraftProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = useInput(scope);
@@ -458,7 +458,7 @@ const TagDraft = TagDraftLayer.surface as LayerSurface<TagDraft>;
 
 /** Tags live above a regular Input so the draft retains its IME and selection behavior. */
 
-export const InputTagLayer = /* @__PURE__ */ mot<InputTagProps>(
+export const InputTagLayer = /* @__PURE__ */ component<InputTagProps>(
   'layer',
   (scope) => {
     const page = scope.signal(0),

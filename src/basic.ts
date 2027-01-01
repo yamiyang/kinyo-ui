@@ -1,4 +1,4 @@
-import { mot, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerSurface } from 'motmot/runtime';
 import type { RenderNode } from 'motmot/core';
 
 import { measureTypography, typographyStyle } from './native/style';
@@ -17,7 +17,7 @@ export interface TypographyProps extends Styled {
   maxLines?: number;
 }
 
-export const TypographyLayer = /* @__PURE__ */ mot<TypographyProps>(
+export const TypographyLayer = /* @__PURE__ */ component<TypographyProps>(
   'layer',
   (scope) => {
     const ui = scope.node;
@@ -91,7 +91,7 @@ export type IconProps = Styled & { color?: string; strokeWidth?: number } & (
     | { name?: never; /** SVG path in a 24 × 24 view box. */ path: string }
   );
 
-export const IconLayer = /* @__PURE__ */ mot<IconProps>(
+export const IconLayer = /* @__PURE__ */ component<IconProps>(
   'layer',
   (scope) => {
     const ui = scope.node;
@@ -124,7 +124,7 @@ export interface ButtonGroupProps extends Styled {
   variant?: ButtonProps['variant'];
 }
 
-export const ButtonGroupLayer = /* @__PURE__ */ mot<ButtonGroupProps>(
+export const ButtonGroupLayer = /* @__PURE__ */ component<ButtonGroupProps>(
   'layer',
   (scope) => {
     const ui = scope.node;

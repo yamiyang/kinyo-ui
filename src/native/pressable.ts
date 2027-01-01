@@ -1,11 +1,11 @@
 import { usePressable, type ButtonProps } from '../controls';
 import type { Theme } from '../theme';
 import type { Brush } from 'motmot/core';
-import { mot, View, type Props, type Children, type ContainerProps, type Node } from 'motmot/runtime';
+import { component, View, type Props, type Children, type ContainerProps, type Node } from 'motmot/runtime';
 
 // Reuse the same input host as Button, including focus traversal, pointer
 // cancellation, touch slop, Space release and semantic activation.
-export const Feedback = /* @__PURE__ */ mot<ButtonProps & { customFeedback: boolean }>(
+export const Feedback = /* @__PURE__ */ component<ButtonProps & { customFeedback: boolean }>(
   'layer',
   (scope) => {
     const ui = usePressable(scope);
@@ -35,7 +35,7 @@ export type PressableProps = Props &
     children?: Children;
     theme?: Partial<Theme>;
   };
-export const Pressable = /* @__PURE__ */ mot<PressableProps>(
+export const Pressable = /* @__PURE__ */ component<PressableProps>(
   () =>
     function render({ label, onClick, disabled, children, theme, ref, testId, semantics, ...props }): Node {
       const feedback: ButtonProps & { customFeedback: boolean } = {

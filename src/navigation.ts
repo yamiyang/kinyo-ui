@@ -1,4 +1,4 @@
-import { mot, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerSurface } from 'motmot/runtime';
 
 import { behavior } from './behavior';
 import { useInteractive, type Interactive } from './focus';
@@ -165,7 +165,7 @@ export class NavigationBarPainter {
 
 /** Controlled navigation with one focus stop and fixed, variable-width targets. */
 
-export const NavigationBarLayer = /* @__PURE__ */ mot<NavigationBarProps>(
+export const NavigationBarLayer = /* @__PURE__ */ component<NavigationBarProps>(
   'layer',
   (scope) => {
     const base = useInteractive(scope);

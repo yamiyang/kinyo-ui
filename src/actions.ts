@@ -1,4 +1,4 @@
-import { mot, type LayerScope, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerScope, type LayerSurface } from 'motmot/runtime';
 
 import { behavior } from './behavior';
 import { useInteractive, type Interactive } from './focus';
@@ -26,7 +26,7 @@ function next(items: readonly Option[], start: number, direction: number) {
 
 /** Controlled horizontal navigation. The underline follows the committed route. */
 
-export const MenuLayer = /* @__PURE__ */ mot<MenuProps>(
+export const MenuLayer = /* @__PURE__ */ component<MenuProps>(
   'layer',
   (scope) => {
     const base = useInteractive(scope);
@@ -268,7 +268,7 @@ function usePopupTrigger<P extends Styled & { text: string }>(scope: LayerScope<
 
 /** Command menu. An action can be invoked repeatedly without a selected value. */
 
-export const DropdownLayer = /* @__PURE__ */ mot<DropdownProps>(
+export const DropdownLayer = /* @__PURE__ */ component<DropdownProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = usePopupTrigger(scope);
@@ -394,7 +394,7 @@ function paragraph(
   };
 }
 
-export const PopconfirmLayer = /* @__PURE__ */ mot<PopconfirmProps>(
+export const PopconfirmLayer = /* @__PURE__ */ component<PopconfirmProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = usePopupTrigger(scope);
@@ -465,7 +465,7 @@ export const Popconfirm = PopconfirmLayer.surface as LayerSurface<Popconfirm>;
 
 /** Click to open. Longer descriptions scroll by touch, wheel, or arrow keys. */
 
-export const PopoverLayer = /* @__PURE__ */ mot<PopoverProps>(
+export const PopoverLayer = /* @__PURE__ */ component<PopoverProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = usePopupTrigger(scope);

@@ -1,4 +1,4 @@
-import { mot, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerSurface } from 'motmot/runtime';
 
 import { behavior } from './behavior';
 import { useInteractive, type Interactive } from './focus';
@@ -87,7 +87,7 @@ class Pane {
 
 /** Space checks a row, Enter transfers, and Left/Right switch panes. */
 
-export const TransferLayer = /* @__PURE__ */ mot<TransferProps>(
+export const TransferLayer = /* @__PURE__ */ component<TransferProps>(
   'layer',
   (scope) => {
     const base = useInteractive(scope);

@@ -1,4 +1,4 @@
-import { mot, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerSurface } from 'motmot/runtime';
 
 import { behavior } from './behavior';
 import { useInteractive, type Interactive } from './focus';
@@ -23,7 +23,7 @@ export interface DrawerProps extends Styled {
   onClose?: () => void;
 }
 
-export const DrawerLayer = /* @__PURE__ */ mot<DrawerProps>(
+export const DrawerLayer = /* @__PURE__ */ component<DrawerProps>(
   'layer',
   (scope) => {
     const base = useInteractive(scope);

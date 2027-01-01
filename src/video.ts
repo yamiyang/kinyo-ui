@@ -1,4 +1,4 @@
-import { mot, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerSurface } from 'motmot/runtime';
 
 import { behavior } from './behavior';
 import { useInteractive, type Interactive } from './focus';
@@ -40,7 +40,7 @@ function clock(seconds: number) {
 
 /** A detached media element decodes frames. The picture and controls share the Motmot surface. */
 
-export const VideoLayer = /* @__PURE__ */ mot<VideoProps>(
+export const VideoLayer = /* @__PURE__ */ component<VideoProps>(
   'layer',
   (scope) => {
     const base = useInteractive(scope);

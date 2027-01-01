@@ -1,4 +1,4 @@
-import { mot, type LayerScope, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerScope, type LayerSurface } from 'motmot/runtime';
 
 import { behavior } from './behavior';
 import { useInteractive, type Interactive } from './focus';
@@ -58,7 +58,7 @@ function useNumeric<P extends NumericProps = NumericProps>(scope: LayerScope<P>)
   return ui;
 }
 
-export const InputNumberLayer = /* @__PURE__ */ mot<NumericProps>(
+export const InputNumberLayer = /* @__PURE__ */ component<NumericProps>(
   'layer',
   (scope) => {
     const ui = behavior(useNumeric(scope), {
@@ -122,7 +122,7 @@ export function useRangeControl<P extends NumericProps = NumericProps>(scope: La
   return ui;
 }
 
-export const SliderLayer = /* @__PURE__ */ mot<NumericProps>(
+export const SliderLayer = /* @__PURE__ */ component<NumericProps>(
   'layer',
   (scope) => {
     const ui = useRangeControl(scope);
@@ -157,7 +157,7 @@ export const SliderLayer = /* @__PURE__ */ mot<NumericProps>(
 export type Slider = Interactive<NumericProps>;
 export const Slider = SliderLayer.surface as LayerSurface<Slider>;
 
-export const RateLayer = /* @__PURE__ */ mot<NumericProps>(
+export const RateLayer = /* @__PURE__ */ component<NumericProps>(
   'layer',
   (scope) => {
     const ui = behavior(useNumeric(scope), {
@@ -185,7 +185,7 @@ export const RateLayer = /* @__PURE__ */ mot<NumericProps>(
 export type Rate = Interactive<NumericProps>;
 export const Rate = RateLayer.surface as LayerSurface<Rate>;
 
-export const PaginationLayer = /* @__PURE__ */ mot<PageProps>(
+export const PaginationLayer = /* @__PURE__ */ component<PageProps>(
   'layer',
   (scope) => {
     const ui = behavior(useNumeric(scope), {
@@ -235,7 +235,7 @@ export interface ColorProps extends Styled {
   onChange: (color: string) => void;
 }
 
-export const ColorPickerLayer = /* @__PURE__ */ mot<ColorProps>(
+export const ColorPickerLayer = /* @__PURE__ */ component<ColorProps>(
   'layer',
   (scope) => {
     const base = useInteractive(scope);
@@ -284,7 +284,7 @@ const iso = (d: Date) =>
     '-'
   );
 
-export const DatePickerLayer = /* @__PURE__ */ mot<DatePickerProps>(
+export const DatePickerLayer = /* @__PURE__ */ component<DatePickerProps>(
   'layer',
   (scope) => {
     const base = useInteractive(scope);

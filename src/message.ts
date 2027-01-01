@@ -1,4 +1,4 @@
-import { mot, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerSurface } from 'motmot/runtime';
 import type { RenderNode } from 'motmot/core';
 
 import { Brush } from 'motmot/core';
@@ -73,7 +73,7 @@ function show(options: MessageOptions): MessageHandle {
   return { close };
 }
 export const MessageLayer = /* @__PURE__ */ Object.assign(
-  mot<MessageProps>(
+  component<MessageProps>(
     'layer',
     (scope) => {
       const ui = scope.node;

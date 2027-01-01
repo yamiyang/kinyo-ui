@@ -1,4 +1,4 @@
-import { mot, type LayerScope, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerScope, type LayerSurface } from 'motmot/runtime';
 
 import { behavior } from './behavior';
 import { useInteractive, type Interactive } from './focus';
@@ -342,7 +342,7 @@ export function useInput<P extends InputProps>(scope: LayerScope<P>) {
   return { ui, paint };
 }
 
-export const InputLayer = /* @__PURE__ */ mot<InputProps>(
+export const InputLayer = /* @__PURE__ */ component<InputProps>(
   'layer',
   (scope) => {
     return useInput(scope).paint;
@@ -352,7 +352,7 @@ export const InputLayer = /* @__PURE__ */ mot<InputProps>(
 export type Input = Interactive<InputProps> & { select(start?: number, end?: number): void };
 export const Input = InputLayer.surface as LayerSurface<Input>;
 
-export const TextareaLayer = /* @__PURE__ */ mot<InputProps>(
+export const TextareaLayer = /* @__PURE__ */ component<InputProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = useInput(scope);

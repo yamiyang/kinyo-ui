@@ -5,11 +5,11 @@
 把示例放进浏览器项目的 TypeScript 入口，在页面创建 `body` 后运行。点击任意工具，三个分组里只会有一个实心按钮。拖动底部的分隔条，可以调整「文本」和「批注」的宽度。
 
 ```ts
-import { createApp, mot } from 'motmot'
-import { useRenderNode } from 'motmot/core'
-import { Button, Grid, Splitter, Stack, type Cell } from 'motmot-ui/layers'
+import { createApp, component } from '@kinyo/ui'
+import { useRenderNode } from '@kinyo/ui/core'
+import { Button, Grid, Splitter, Stack, type Cell } from '@kinyo/ui/layers'
 
-const Palette = mot('layer', ({ node, signal }) => {
+const Palette = component('layer', ({ node, signal }) => {
   const tool = signal('移动')
   const split = signal(40)
   return () => {
@@ -47,7 +47,7 @@ app.render(Palette({}))
 
 ## 布局和状态如何配合
 
-- 布局组件在绘制时调用 `renderItem(item, box, index)`。给同一层的子组件分配稳定且唯一的 `key`。示例中工具名互不重复，可以直接作为键。如果名称会变，建议用 ID。把单元格宽高传给 `useRenderNode`，局部坐标传给 `.paste()`，像素比由 Motmot 处理。
+- 布局组件在绘制时调用 `renderItem(item, box, index)`。给同一层的子组件分配稳定且唯一的 `key`。示例中工具名互不重复，可以直接作为键。如果名称会变，建议用 ID。把单元格宽高传给 `useRenderNode`，局部坐标传给 `.paste()`，像素比由 Kinyo 处理。
 - `Stack` 默认横排，按 `weights` 分配剩余空间。将 `direction` 设为 `'column'` 即可竖排。`Grid` 按 `columns` 从左到右排列等宽等高的单元格。两者的 `gap` 默认为 8 个逻辑像素。省略 `renderItem` 时，单元格直接显示名称。
 - `Splitter` 的 `value` 是扣除分隔条后左栏所占的百分比。父组件在 `onChange` 中保存新值，再通过 `value` 传回来。分隔条获得焦点后，按左右方向键微调，按 Home 或 End 移到边界。
 

@@ -1,4 +1,4 @@
-import { mot, type LayerScope, type LayerSurface } from 'motmot/runtime';
+import { component, type LayerScope, type LayerSurface } from 'motmot/runtime';
 
 import { behavior } from './behavior';
 import { useInteractive, type Interactive } from './focus';
@@ -249,7 +249,7 @@ function useDropdown<P extends ChoiceProps | MultiSelectProps | TimePickerProps>
   return { ui, paint };
 }
 
-export const SelectLayer = /* @__PURE__ */ mot<ChoiceProps>(
+export const SelectLayer = /* @__PURE__ */ component<ChoiceProps>(
   'layer',
   (scope) => {
     return useDropdown(scope).paint;
@@ -259,7 +259,7 @@ export const SelectLayer = /* @__PURE__ */ mot<ChoiceProps>(
 export type Select = Interactive<ChoiceProps>;
 export const Select = SelectLayer.surface as LayerSurface<Select>;
 
-export const MultiSelectLayer = /* @__PURE__ */ mot<MultiSelectProps>(
+export const MultiSelectLayer = /* @__PURE__ */ component<MultiSelectProps>(
   'layer',
   (scope) => {
     return useDropdown(scope).paint;
@@ -360,7 +360,7 @@ function useGroup(scope: LayerScope<ChoiceProps>) {
   return { ui, paint };
 }
 
-export const RadioGroupLayer = /* @__PURE__ */ mot<ChoiceProps>(
+export const RadioGroupLayer = /* @__PURE__ */ component<ChoiceProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = useGroup(scope);
@@ -372,7 +372,7 @@ export const RadioGroupLayer = /* @__PURE__ */ mot<ChoiceProps>(
 export type RadioGroup = Interactive<ChoiceProps>;
 export const RadioGroup = RadioGroupLayer.surface as LayerSurface<RadioGroup>;
 
-export const TabsLayer = /* @__PURE__ */ mot<ChoiceProps>(
+export const TabsLayer = /* @__PURE__ */ component<ChoiceProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = useGroup(scope);
@@ -384,7 +384,7 @@ export const TabsLayer = /* @__PURE__ */ mot<ChoiceProps>(
 export type Tabs = Interactive<ChoiceProps>;
 export const Tabs = TabsLayer.surface as LayerSurface<Tabs>;
 
-export const MagneticTabsLayer = /* @__PURE__ */ mot<ChoiceProps>(
+export const MagneticTabsLayer = /* @__PURE__ */ component<ChoiceProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = useGroup(scope);
@@ -396,7 +396,7 @@ export const MagneticTabsLayer = /* @__PURE__ */ mot<ChoiceProps>(
 export type MagneticTabs = Interactive<ChoiceProps>;
 export const MagneticTabs = MagneticTabsLayer.surface as LayerSurface<MagneticTabs>;
 
-export const SegmentedLayer = /* @__PURE__ */ mot<ChoiceProps>(
+export const SegmentedLayer = /* @__PURE__ */ component<ChoiceProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = useGroup(scope);
@@ -408,7 +408,7 @@ export const SegmentedLayer = /* @__PURE__ */ mot<ChoiceProps>(
 export type Segmented = Interactive<ChoiceProps>;
 export const Segmented = SegmentedLayer.surface as LayerSurface<Segmented>;
 
-export const TimePickerLayer = /* @__PURE__ */ mot<TimePickerProps>(
+export const TimePickerLayer = /* @__PURE__ */ component<TimePickerProps>(
   'layer',
   (scope) => {
     const { ui: base, paint: paintBase } = useDropdown(scope);
