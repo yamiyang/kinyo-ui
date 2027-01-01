@@ -8,6 +8,36 @@
 
 [Directory](https://yamiyang.github.io/motmot/?lang=en#/components/overview) · [Build a toolbar](docs/composition.md)
 
+## Compose controls with native JSX
+
+Replace `first.tsx` in the [starter](https://yamiyang.github.io/motmot/motmot-starter.zip) with this example. Drag the slider and press Mute. Each `Volume` instance keeps its own state.
+
+```tsx
+/** @jsxImportSource motmot */
+import { createApp, mot, Row } from 'motmot'
+import { Button, Slider } from 'motmot-ui/native'
+
+const Volume = mot(({ signal }) => {
+  const level = signal(40)
+  return () => (
+    <Row height={44} gap={12} alignItems="center">
+      <Slider flex={1} value={level.value} min={0} max={100}
+        semantics={{ name: 'Volume' }} onChange={v => level.value = v} />
+      <Button className="px-4 py-2" onClick={() => level.value = 0}>
+        Mute
+      </Button>
+    </Row>
+  )
+})
+
+const app = createApp(document.querySelector('canvas')!, { width: 320, height: 44 })
+app.render(<Volume />)
+```
+
+Import components from `motmot-ui/native`. The `motmot` entry point also re-exports common controls including Button, Input and Textarea. Call `app.unmount()` when disposing of the application. To build the matching preview from source, run `npm run setup` in the main Motmot repository.
+
+## Existing painter integrations
+
 Import controls, layout and typography from `motmot-ui`. For standalone use, import `motmot-layout` or `motmot-text` directly. Both paths share the same implementations and text measurement cache.
 
 ```ts

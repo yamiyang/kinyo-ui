@@ -8,6 +8,7 @@ export interface InputProps extends Styled {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  insets?: { left: number; right: number; top: number; bottom: number };
   maxLength?: number;
   password?: boolean;
   readOnly?: boolean;
@@ -22,6 +23,7 @@ export interface InputProps extends Styled {
   label?: string;
 }
 const lineHeight = 21;
+const defaults = { left: 13, right: 13, top: 9, bottom: 9 };
 
 export class Input extends Interactive<InputProps> {
   protected multiline = false;
@@ -75,20 +77,23 @@ export class Input extends Interactive<InputProps> {
       this.preferredRow = this.verticalX = undefined;
     }
   }
+  private get insets() {
+    return this.props.insets ?? defaults;
+  }
   private layout(value: string) {
     return layoutText(value, {
       measure: brushMeasure(this.brush, this.PR, theme(this.props).font),
       lineHeight,
-      width: this.config.width - 26,
+      width: Math.max(1, this.config.width - this.insets.left - this.insets.right),
       wrap: this.multiline ? 'word' : 'none',
       mask: this.props.password ? '•' : undefined,
     });
   }
   private point(x: number, y: number) {
     const box = this.layout(this.editor?.value ?? this.props.value);
-    const top = this.multiline ? y - 9 + this.top * lineHeight : 0;
+    const top = this.multiline ? y - this.insets.top + this.top * lineHeight : 0;
     this.preferredRow = box.rowAt(top);
-    return box.hitTest(x - 13 + this.shift, top);
+    return box.hitTest(x - this.insets.left + this.shift, top);
   }
   created() {
     super.created();
@@ -271,8 +276,10 @@ export class Input extends Interactive<InputProps> {
       const box = this.layout(v);
       const { lines } = box;
       const { row, x: dx } = box.caretAt(caret, this.preferredRow);
-      this.shift = Math.max(0, Math.min(dx, Math.max(this.shift, dx - w + 29)));
-      const visible = this.multiline ? Math.max(1, Math.floor((h - 14) / lineHeight)) : 1;
+      const { left, right, top, bottom } = this.insets;
+      const contentWidth = Math.max(0, w - left - right);
+      this.shift = Math.max(0, Math.min(dx, Math.max(this.shift, dx - contentWidth + 3)));
+      const visible = this.multiline ? Math.max(1, Math.floor((h - top - bottom + 4) / lineHeight)) : 1;
       this.top = Math.max(0, Math.min(row, Math.max(this.top, row - visible + 1)));
       if (t.appearance === 'web') webField(b, this, t, error);
       else
@@ -284,12 +291,18 @@ export class Input extends Interactive<InputProps> {
       const ctx = b.ctx;
       ctx.save();
       ctx.beginPath();
-      ctx.rect(11 * this.PR, 4 * this.PR, (w - 22) * this.PR, (h - 8) * this.PR);
+      ctx.rect(
+        (left - 2) * this.PR,
+        (top - 5) * this.PR,
+        (contentWidth + 4) * this.PR,
+        Math.max(0, h - top - bottom + 10) * this.PR
+      );
       ctx.clip();
-      const ty = (i: number) => (this.multiline ? 19 + lines[i].y - lines[this.top].y : h / 2);
-      const tx = 13 - this.shift;
+      const ty = (i: number) =>
+        this.multiline ? top + 10 + lines[i].y - lines[this.top].y : (h + top - bottom) / 2;
+      const tx = left - this.shift;
       if (!v)
-        brushLabel(b, this.PR, placeholder ?? '', [13, ty(0), w - 26], {
+        brushLabel(b, this.PR, placeholder ?? '', [left, ty(0), contentWidth], {
           font: t.font,
           fillStyle: t.muted,
           textBaseline: 'middle',

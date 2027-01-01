@@ -90,6 +90,19 @@ export interface ButtonProps extends Styled {
   text: string;
   action: () => void;
   variant?: 'solid' | 'outline';
+  /** Resolved appearance for the declarative adapter, in logical pixels. */
+  face?: {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+    customX: boolean;
+    align?: 'left' | 'center' | 'right';
+    fill?: string;
+    color?: string;
+    border?: string;
+    radius?: number;
+  };
 }
 export class Button extends Pressable<ButtonProps> {
   press() {
@@ -108,30 +121,41 @@ export class Button extends Pressable<ButtonProps> {
       const heat = this.spring('hover', hover ? 1 : 0, 40);
       const web = t.appearance === 'web';
       const pressed = this.held;
-      const rect = [1, 1, w - 2, h - 2, 8] as const;
+      const face = this.props.face;
+      const radius = Math.min(face?.radius ?? 8, Math.max(0, (Math.min(w, h) - 2) / 2));
+      const rect = [1, 1, w - 2, h - 2, radius] as const;
       b.circleRect(rect, {
-        fillStyle: outline ? t.surface : t.accent,
-        strokeStyle: outline ? t.border : web ? 'rgba(10,17,32,.12)' : undefined,
+        fillStyle: face?.fill ?? (outline ? t.surface : t.accent),
+        strokeStyle: face?.border ?? (outline ? t.border : web ? 'rgba(10,17,32,.12)' : undefined),
         lineWidth: web ? this.PR : undefined,
         ...(web && !this.props.disabled && !pressed
           ? { shadowColor: 'rgba(10,17,32,.16)', shadowOffsetY: this.PR, shadowBlur: this.PR }
           : {}),
         globalAlpha: alpha,
       });
-      if (heat) b.circleRect(rect, { fillStyle: outline ? t.soft : t.hover, globalAlpha: alpha * heat });
-      if (pressed) b.circleRect(rect, { fillStyle: web ? '#000' : t.text, globalAlpha: 0.13 });
+      if (heat && face?.fill === undefined)
+        b.circleRect(rect, { fillStyle: outline ? t.soft : t.hover, globalAlpha: alpha * heat });
+      if (pressed && face?.fill === undefined)
+        b.circleRect(rect, { fillStyle: web ? '#000' : t.text, globalAlpha: 0.13 });
       if (web && !this.props.disabled) {
-        rim(b, this.PR, w, h, 7, 1.5, pressed);
+        rim(b, this.PR, w, h, Math.max(0, radius - 1), 1.5, pressed);
         if (this.showFocus)
-          b.circleRect([3.5, 3.5, w - 7, h - 7, 6], {
+          b.circleRect([3.5, 3.5, w - 7, h - 7, Math.max(0, radius - 2)], {
             strokeStyle: outline ? t.accent : t.surface,
             lineWidth: 1.5 * this.PR,
           });
       }
-      brushLabel(b, this.PR, this.props.text, [w / 2, h / 2 + (web && pressed ? 1 : 0), w - 16], {
+      const left = face?.left ?? 16,
+        right = face?.right ?? 16;
+      const align = face?.align ?? 'center';
+      const x = align === 'left' ? left : align === 'right' ? w - right : (w + left - right) / 2;
+      const y = (h + (face?.top ?? 12) - (face?.bottom ?? 12)) / 2;
+      const available = face?.customX ? w - left - right : w - 16;
+      if (available <= 0) return;
+      brushLabel(b, this.PR, this.props.text, [x, y + (web && pressed ? 1 : 0), available], {
         font: t.font,
-        fillStyle: outline ? t.text : t.surface,
-        textAlign: 'center',
+        fillStyle: face?.color ?? (outline ? t.text : t.surface),
+        textAlign: align,
         textBaseline: 'middle',
         globalAlpha: alpha,
       });

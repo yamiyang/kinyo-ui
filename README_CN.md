@@ -8,6 +8,36 @@
 
 [分类索引](https://yamiyang.github.io/motmot/?lang=zh#/components/overview) · [用布局组件组合工具栏](docs/composition.zh.md)
 
+## 用原生 JSX 组合控件
+
+在 Motmot [起步项目](https://yamiyang.github.io/motmot/motmot-starter.zip)的 `first.tsx` 中试试下面的例子。拖动滑块，再按静音。每个 `Volume` 实例都有自己的状态。
+
+```tsx
+/** @jsxImportSource motmot */
+import { createApp, mot, Row } from 'motmot'
+import { Button, Slider } from 'motmot-ui/native'
+
+const Volume = mot(({ signal }) => {
+  const level = signal(40)
+  return () => (
+    <Row height={44} gap={12} alignItems="center">
+      <Slider flex={1} value={level.value} min={0} max={100}
+        semantics={{ name: 'Volume' }} onChange={v => level.value = v} />
+      <Button className="px-4 py-2" onClick={() => level.value = 0}>
+        Mute
+      </Button>
+    </Row>
+  )
+})
+
+const app = createApp(document.querySelector('canvas')!, { width: 320, height: 44 })
+app.render(<Volume />)
+```
+
+控件从 `motmot-ui/native` 导入。`motmot` 也继续导出常用的 Button、Input、Textarea 等组件。组件卸载时调用 `app.unmount()` 释放整个应用的资源。开发框架时，在主仓库执行 `npm run setup` 构建配套版本。
+
+## 兼容已有的绘制代码
+
 从 `motmot-ui` 一起导入控件、布局和文字排版。只需算法时，可以单独使用 `motmot-layout` 或 `motmot-text`。两种入口共享相同的实现和文字测量缓存。
 
 ```ts

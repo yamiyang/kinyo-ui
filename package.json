@@ -16,8 +16,9 @@
     "url": "git+https://github.com/yamiyang/motmot-ui.git"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.build.json --module ESNext --outDir dist/esm --declaration false",
-    "test": "npm run build && node --test test/*.test.mjs"
+    "build": "node build.mjs",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "build:native": "node build.mjs --native"
   },
   "peerDependencies": {
     "motmot": "^2.0.0-dev.0",
@@ -29,5 +30,25 @@
     "motmot": "file:../motmot",
     "motmot-layout": "file:../motmot-layout",
     "motmot-text": "file:../motmot-text"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "module": "./dist/esm/index.js",
+      "default": "./dist/index.js"
+    },
+    "./native": {
+      "types": "./dist/native/index.d.ts",
+      "module": "./dist/esm/native/index.js",
+      "default": "./dist/native/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "native": [
+        "dist/native/index.d.ts"
+      ]
+    }
   }
 }
