@@ -14,8 +14,7 @@ Replace `first.tsx` in the [starter](https://yamiyang.github.io/motmot/motmot-st
 
 ```tsx
 /** @jsxImportSource motmot */
-import { createApp, mot, Row } from 'motmot'
-import { Button, Slider } from 'motmot-ui/native'
+import { createApp, mot, Row, Button, Slider } from 'motmot'
 
 const Volume = mot(({ signal }) => {
   const level = signal(40)
@@ -34,7 +33,7 @@ const app = createApp(document.querySelector('canvas')!, { width: 320, height: 4
 app.render(<Volume />)
 ```
 
-Import components from `motmot-ui/native`. The `motmot` entry point also re-exports common controls including Button, Input and Textarea. Call `app.unmount()` when disposing of the application. To build the matching preview from source, run `npm run setup` in the main Motmot repository.
+Import all JSX and TypeScript components directly from `motmot`. Existing imports from `motmot-ui/native` resolve to the same components. Call `app.unmount()` when disposing of the application. To build the matching preview from source, run `npm run setup` in the main Motmot repository.
 
 ## Existing painter integrations
 

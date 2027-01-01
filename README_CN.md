@@ -14,8 +14,7 @@
 
 ```tsx
 /** @jsxImportSource motmot */
-import { createApp, mot, Row } from 'motmot'
-import { Button, Slider } from 'motmot-ui/native'
+import { createApp, mot, Row, Button, Slider } from 'motmot'
 
 const Volume = mot(({ signal }) => {
   const level = signal(40)
@@ -34,7 +33,7 @@ const app = createApp(document.querySelector('canvas')!, { width: 320, height: 4
 app.render(<Volume />)
 ```
 
-控件从 `motmot-ui/native` 导入。`motmot` 也继续导出常用的 Button、Input、Textarea 等组件。组件卸载时调用 `app.unmount()` 释放整个应用的资源。开发框架时，在主仓库执行 `npm run setup` 构建配套版本。
+在 JSX 和纯 TypeScript 中，所有组件都可以直接从 `motmot` 导入。已有的 `motmot-ui/native` 导入仍指向同一组组件。组件卸载时调用 `app.unmount()` 释放整个应用的资源。开发框架时，在主仓库执行 `npm run setup` 构建配套版本。
 
 ## 兼容已有的绘制代码
 
