@@ -17,7 +17,8 @@ export function bounds(node: RenderNode) {
     }
     current = parent;
   }
-  const canvas = current.canvas as HTMLCanvasElement;
+  const canvas = current.domCanvas;
+  if (!canvas) throw new Error('Control bounds require a mounted DOM canvas');
   const box = canvas.getBoundingClientRect();
   const sx = box.width / current.config.width,
     sy = box.height / current.config.height;
@@ -224,8 +225,8 @@ export function useInteractive<P extends Styled>(scope: LayerScope<P>) {
     members.add(ui);
     let root: RenderNode = ui;
     while (root.renderParent) root = root.renderParent;
-    if (typeof HTMLCanvasElement !== 'undefined' && root.canvas instanceof HTMLCanvasElement) {
-      const canvas = root.canvas;
+    const canvas = root.domCanvas;
+    if (canvas) {
       ui.host = hosts.get(canvas) ?? new FocusHost(canvas, root);
       hosts.set(canvas, ui.host);
       ui.host.members.add(ui);

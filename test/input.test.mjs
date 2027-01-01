@@ -11,7 +11,10 @@ let browser, bundle;
 
 before(async () => {
   const result = await build({
-    entryPoints: [fileURLToPath(new URL('../dist/input.js', import.meta.url))],
+    stdin: {
+      contents: `export * from './input.js'; export { Element, useRenderNode } from 'motmot/core';`,
+      resolveDir: fileURLToPath(new URL('../dist/', import.meta.url)),
+    },
     bundle: true,
     globalName: 'UI',
     write: false,
@@ -80,6 +83,39 @@ test('IME conversion and Safari 229 do not submit. Shift+Enter inserts a newline
   assert.deepEqual(await page.evaluate(() => events.filter(([kind]) => kind === 'send')), [
     ['send', '中\n文'],
   ]);
+});
+
+test('inputs in cached layers bind to the DOM canvas and keep their editor across overlay updates', async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.setContent('<canvas style="display:block"></canvas>');
+  await page.addScriptTag({ content: bundle });
+  await page.evaluate(() => {
+    class Form extends UI.Element {
+      render() {
+        return [
+          () => UI.useRenderNode(UI.Input, { key: 'q', width: 160, height: 40 })({
+            value: this.state.value ?? '',
+            onChange: (value) => this.setState({ value }),
+          }).paste({ x: 15, y: 10 }),
+          () => this.context.fillRect(this.state.x ?? 0, 60, 10, 5),
+        ];
+      }
+    }
+    window.form = new Form({ canvas: document.querySelector('canvas'), width: 200, height: 80 });
+    form.init({});
+  });
+  await page.mouse.click(45, 30);
+  assert.equal(await page.evaluate(() => document.activeElement.tagName), 'TEXTAREA');
+  await page.keyboard.insertText('春');
+  await page.evaluate(async () => {
+    window.editor = document.activeElement;
+    await form.setState({ x: 25 });
+  });
+  await page.keyboard.insertText('日');
+  assert.deepEqual(await page.evaluate(() => [editor === document.activeElement, form.state.value]), [true, '春日']);
+  await page.evaluate(() => form.destroy());
+  assert.equal(await page.locator('textarea').count(), 0);
 });
 
 test('selection and controlled attributes synchronize without replacing the editor', async (t) => {
