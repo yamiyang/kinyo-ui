@@ -1,6 +1,6 @@
 import type { LayerScope } from 'motmot/runtime';
 import { behavior } from './behavior';
-import { RenderNode, pickAt } from 'motmot/core';
+import { RenderNode, clientBounds, clientPoint, pickAt } from 'motmot/core';
 import { useMotion } from './motion';
 import { Styled } from './theme';
 
@@ -19,7 +19,7 @@ export function bounds(node: RenderNode) {
   }
   const canvas = current.domCanvas;
   if (!canvas) throw new Error('Control bounds require a mounted DOM canvas');
-  const box = canvas.getBoundingClientRect();
+  const box = clientBounds(current);
   const sx = box.width / current.config.width,
     sy = box.height / current.config.height;
   return {
@@ -63,10 +63,7 @@ export class FocusHost {
   touch = (event: TouchEvent) => {
     if (event.defaultPrevented || event.touches.length !== 1) return;
     const finger = event.touches[0];
-    const rect = this.canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const x = ((finger.clientX - rect.left) * this.root.config.width) / rect.width;
-    const y = ((finger.clientY - rect.top) * this.root.config.height) / rect.height;
+    const { x, y } = clientPoint(this.root, finger);
     const target = pickAt(this.root, x, y)?.target;
     if (isInteractive(target) && target.interactive) target.touchPress?.(finger.identifier);
   };
