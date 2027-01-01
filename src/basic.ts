@@ -1,14 +1,12 @@
-import { Brush, Element, ElementConfig, useElement } from 'motmot/core';
+import { mot, type LayerSurface } from 'motmot/runtime';
+import type { RenderNode } from 'motmot/core';
+
+import { measureTypography, typographyStyle } from './native/style';
+import { Brush, useRenderNode } from 'motmot/core';
 import { brushLabel, brushMeasure, ellipsize, layoutText } from 'motmot-text';
 import { Styled, theme } from './theme';
 import { option, Option } from './choice';
 import { Button, ButtonProps } from './controls';
-
-abstract class Basic<P extends Styled> extends Element<P> {
-  constructor(config: ElementConfig = {}) {
-    super({ alpha: true, ...config });
-  }
-}
 
 export interface TypographyProps extends Styled {
   text: string;
@@ -19,11 +17,13 @@ export interface TypographyProps extends Styled {
   maxLines?: number;
 }
 
-export class Typography extends Basic<TypographyProps> {
-  render() {
+export const TypographyLayer = /* @__PURE__ */ mot<TypographyProps>(
+  'layer',
+  (scope) => {
+    const ui = scope.node;
     return (b: Brush) => {
-      const { width, height } = this.config;
-      const t = theme(this.props);
+      const { width, height } = ui.config;
+      const t = theme(ui.props);
       const {
         text,
         font = t.font,
@@ -31,22 +31,22 @@ export class Typography extends Basic<TypographyProps> {
         align = 'left',
         lineHeight = 22,
         maxLines = Infinity,
-      } = this.props;
+      } = ui.props;
       // A flex box may have fractional logical edges. Compare the device
       // extents actually allocated, including the last partially rounded row.
       const limit = Math.floor(
-        Math.min(maxLines, (Math.round(height * this.PR) + 1 - 1e-8) / (lineHeight * this.PR))
+        Math.min(maxLines, (Math.round(height * ui.PR) + 1 - 1e-8) / (lineHeight * ui.PR))
       );
       if (!(limit >= 1 && width > 0 && lineHeight > 0)) return;
-      const measure = brushMeasure(b, this.PR, font);
+      const measure = brushMeasure(b, ui.PR, font);
       if (
         maxLines === 1 &&
         !/[\r\n]/.test(text) &&
-        measure(text) * this.PR <= Math.round(width * this.PR) + 1e-8
+        measure(text) * ui.PR <= Math.round(width * ui.PR) + 1e-8
       ) {
         brushLabel(
           b,
-          this.PR,
+          ui.PR,
           text,
           [align === 'left' ? 0 : align === 'right' ? width : width / 2, lineHeight / 2],
           {
@@ -64,7 +64,7 @@ export class Typography extends Basic<TypographyProps> {
         const line = lines[i];
         const more = i === limit - 1 && lines.length > limit;
         const value = ellipsize(more ? line.text.trimEnd() + '…' : line.text, width, measure);
-        brushLabel(b, this.PR, value, [x, line.y + lineHeight / 2], {
+        brushLabel(b, ui.PR, value, [x, line.y + lineHeight / 2], {
           font,
           fillStyle: color,
           textAlign: align,
@@ -72,8 +72,11 @@ export class Typography extends Basic<TypographyProps> {
         });
       }
     };
-  }
-}
+  },
+  { measureContent: measureTypography, resolveStyle: typographyStyle }
+);
+export type Typography = RenderNode<TypographyProps>;
+export const Typography = TypographyLayer.surface as LayerSurface<Typography>;
 
 const paths = {
   compass: 'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12 M17 7L14 14L7 17L10 10Z',
@@ -87,50 +90,56 @@ export type IconProps = Styled & { color?: string; strokeWidth?: number } & (
     | { name: keyof typeof paths; path?: never }
     | { name?: never; /** SVG path in a 24 × 24 view box. */ path: string }
   );
-export class Icon extends Basic<IconProps> {
-  render() {
+
+export const IconLayer = /* @__PURE__ */ mot<IconProps>(
+  'layer',
+  (scope) => {
+    const ui = scope.node;
     return ({ ctx: c }: Brush) => {
-      const { width, height } = this.config,
+      const { width, height } = ui.config,
         size = Math.min(width, height);
-      const d = this.props.path ?? paths[this.props.name!];
+      const d = ui.props.path ?? paths[ui.props.name!];
       if (!d || !size) return;
       const shape = new Path2D(d);
       c.save();
-      c.translate(((width - size) * this.PR) / 2, ((height - size) * this.PR) / 2);
-      c.scale((size * this.PR) / 24, (size * this.PR) / 24);
-      c.strokeStyle = this.props.color ?? theme(this.props).accent;
+      c.translate(((width - size) * ui.PR) / 2, ((height - size) * ui.PR) / 2);
+      c.scale((size * ui.PR) / 24, (size * ui.PR) / 24);
+      c.strokeStyle = ui.props.color ?? theme(ui.props).accent;
       c.lineCap = 'round';
       c.lineJoin = 'round';
-      c.lineWidth = this.props.strokeWidth ?? 1.7;
+      c.lineWidth = ui.props.strokeWidth ?? 1.7;
       c.stroke(shape);
       c.restore();
     };
-  }
-}
+  },
+  { width: 24, height: 24 }
+);
+export type Icon = RenderNode<IconProps>;
+export const Icon = IconLayer.surface as LayerSurface<Icon>;
+
 export interface ButtonGroupProps extends Styled {
   /** Values identify the buttons and must be unique. */
   options: readonly Option[];
   onAction: (value: string) => void;
   variant?: ButtonProps['variant'];
 }
-export class ButtonGroup extends Basic<ButtonGroupProps> {
-  render() {
+
+export const ButtonGroupLayer = /* @__PURE__ */ mot<ButtonGroupProps>(
+  'layer',
+  (scope) => {
+    const ui = scope.node;
     return () => {
-      const { options, variant, disabled, motion, theme, locale, onFocusVisible } = this.props;
-      const { width: w, height } = this.config;
+      const { options, variant, disabled, motion, theme, locale, onFocusVisible } = ui.props;
+      const { width: w, height } = ui.config;
       const active = new Set(options.map((entry) => 'button-' + option(entry).value));
-      for (const key of Object.keys(this.childMap)) {
-        if (!active.has(key)) {
-          this.childMap[key].destroy();
-          delete this.childMap[key];
-        }
-      }
+      if (active.size !== options.length) throw Error('ButtonGroup option values must be unique');
+      ui.retainChildren(active);
       if (!options.length) return;
       const gap = Math.min(4, w / options.length / 4);
       const width = (w - gap * (options.length - 1)) / options.length;
       options.forEach((entry, i) => {
         const { label, value, disabled: off } = option(entry);
-        useElement(Button, { key: 'button-' + value, width, height })({
+        useRenderNode(Button, { key: 'button-' + value, width, height })({
           text: label,
           disabled: disabled || off,
           variant: variant ?? 'outline',
@@ -138,9 +147,12 @@ export class ButtonGroup extends Basic<ButtonGroupProps> {
           theme,
           locale,
           onFocusVisible,
-          action: () => this.props.onAction(value),
+          action: () => ui.props.onAction(value),
         }).paste({ x: (width + gap) * i });
       });
     };
-  }
-}
+  },
+  { width: 260, height: 40 }
+);
+export type ButtonGroup = RenderNode<ButtonGroupProps>;
+export const ButtonGroup = ButtonGroupLayer.surface as LayerSurface<ButtonGroup>;

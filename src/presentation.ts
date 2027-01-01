@@ -1,6 +1,10 @@
+import { mot, type LayerSurface } from 'motmot/runtime';
+
+import { behavior } from './behavior';
+import { useInteractive, type Interactive } from './focus';
 import type { Brush } from 'motmot/core';
 import { brushLabel } from 'motmot-text';
-import { Interactive } from './focus';
+
 import type { Cell } from './layout';
 import { type Styled, type Theme, theme } from './theme';
 
@@ -61,111 +65,114 @@ function initialDate(value: string) {
   return new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
 }
 
-export class Calendar extends Interactive<CalendarProps> {
-  private source?: string;
-  private focusDate = new Date();
-  private hover?: number;
-  created() {
-    super.created();
-    this.addEventListener('mousemove', ({ x, y }) => {
-      const index = this.hit(x, y);
-      if (this.hover === index || this.props.disabled) return;
-      this.hover = index;
-      this.invalidate();
+export const CalendarLayer = /* @__PURE__ */ mot<CalendarProps>(
+  'layer',
+  (scope) => {
+    const base = useInteractive(scope);
+    const previousKey = base.key.bind(base);
+    const ui = behavior(base, {
+      source: undefined as string | undefined,
+      focusDate: new Date(),
+      hover: undefined as number | undefined,
+      get layout() {
+        const { width: w, height: h } = this.config;
+        const header = Math.min(40, h * 0.16),
+          top = header + Math.min(26, h * 0.11);
+        return { header, top, col: (w - 14) / 7, row: (h - top - 6) / 6 };
+      },
+      // Negative indices are the previous and next month controls.
+      hit(x: number, y: number) {
+        const { header, top, col, row } = this.layout;
+        if (y < header) return x < header ? -1 : x >= this.config.width - header ? -2 : undefined;
+        const i = Math.floor((x - 7) / col),
+          j = Math.floor((y - top) / row);
+        if (i >= 0 && i < 7 && j >= 0 && j < 6) return j * 7 + i;
+      },
+      first() {
+        const first = daysFrom(this.focusDate, 1 - this.focusDate.getUTCDate());
+        return daysFrom(first, -monday(first));
+      },
+      move(date: Date, commit = false) {
+        if (!validYear(date) || this.props.disabled) return;
+        this.focusDate = date;
+        this.invalidate();
+        if (commit && iso(date) !== this.props.value) this.props.onChange(iso(date));
+      },
+      month(step: number) {
+        const end = new Date(this.focusDate);
+        end.setUTCMonth(end.getUTCMonth() + step + 1, 0);
+        end.setUTCDate(Math.min(this.focusDate.getUTCDate(), end.getUTCDate()));
+        this.move(end);
+      },
+      activate(x: number, y: number) {
+        const i = this.hit(x, y);
+        if (i === undefined) return;
+        if (i < 0) this.month(i === -1 ? -1 : 1);
+        else this.move(daysFrom(this.first(), i), true);
+      },
+      key(e: KeyboardEvent) {
+        const d = this.focusDate;
+        switch (e.key) {
+          case 'ArrowLeft':
+            this.move(daysFrom(d, -1));
+            break;
+          case 'ArrowRight':
+            this.move(daysFrom(d, 1));
+            break;
+          case 'ArrowUp':
+            this.move(daysFrom(d, -7));
+            break;
+          case 'ArrowDown':
+            this.move(daysFrom(d, 7));
+            break;
+          case 'Home':
+            this.move(daysFrom(d, -monday(d)));
+            break;
+          case 'End':
+            this.move(daysFrom(d, 6 - monday(d)));
+            break;
+          case 'PageUp':
+            this.month(e.shiftKey ? -12 : -1);
+            break;
+          case 'PageDown':
+            this.month(e.shiftKey ? 12 : 1);
+            break;
+          case 'Enter':
+          case ' ':
+            this.move(d, true);
+            break;
+          default:
+            return previousKey(e);
+        }
+        e.preventDefault();
+      },
     });
-    this.addEventListener('out', () => {
-      this.hover = undefined;
+    scope.onMount(() => {
+      ui.addEventListener('mousemove', ({ x, y }) => {
+        const index = ui.hit(x, y);
+        if (ui.hover === index || ui.props.disabled) return;
+        ui.hover = index;
+        ui.invalidate();
+      });
+      ui.addEventListener('out', () => {
+        ui.hover = undefined;
+      });
     });
-  }
-  private get layout() {
-    const { width: w, height: h } = this.config;
-    const header = Math.min(40, h * 0.16),
-      top = header + Math.min(26, h * 0.11);
-    return { header, top, col: (w - 14) / 7, row: (h - top - 6) / 6 };
-  }
-  // Negative indices are the previous and next month controls.
-  private hit(x: number, y: number) {
-    const { header, top, col, row } = this.layout;
-    if (y < header) return x < header ? -1 : x >= this.config.width - header ? -2 : undefined;
-    const i = Math.floor((x - 7) / col),
-      j = Math.floor((y - top) / row);
-    if (i >= 0 && i < 7 && j >= 0 && j < 6) return j * 7 + i;
-  }
-  private first() {
-    const first = daysFrom(this.focusDate, 1 - this.focusDate.getUTCDate());
-    return daysFrom(first, -monday(first));
-  }
-  private move(date: Date, commit = false) {
-    if (!validYear(date) || this.props.disabled) return;
-    this.focusDate = date;
-    this.invalidate();
-    if (commit && iso(date) !== this.props.value) this.props.onChange(iso(date));
-  }
-  private month(step: number) {
-    const end = new Date(this.focusDate);
-    end.setUTCMonth(end.getUTCMonth() + step + 1, 0);
-    end.setUTCDate(Math.min(this.focusDate.getUTCDate(), end.getUTCDate()));
-    this.move(end);
-  }
-  activate(x: number, y: number) {
-    const i = this.hit(x, y);
-    if (i === undefined) return;
-    if (i < 0) this.month(i === -1 ? -1 : 1);
-    else this.move(daysFrom(this.first(), i), true);
-  }
-  key(e: KeyboardEvent) {
-    const d = this.focusDate;
-    switch (e.key) {
-      case 'ArrowLeft':
-        this.move(daysFrom(d, -1));
-        break;
-      case 'ArrowRight':
-        this.move(daysFrom(d, 1));
-        break;
-      case 'ArrowUp':
-        this.move(daysFrom(d, -7));
-        break;
-      case 'ArrowDown':
-        this.move(daysFrom(d, 7));
-        break;
-      case 'Home':
-        this.move(daysFrom(d, -monday(d)));
-        break;
-      case 'End':
-        this.move(daysFrom(d, 6 - monday(d)));
-        break;
-      case 'PageUp':
-        this.month(e.shiftKey ? -12 : -1);
-        break;
-      case 'PageDown':
-        this.month(e.shiftKey ? 12 : 1);
-        break;
-      case 'Enter':
-      case ' ':
-        this.move(d, true);
-        break;
-      default:
-        return super.key(e);
-    }
-    e.preventDefault();
-  }
-  render() {
     return (b: Brush) => {
-      void this.state.revision;
-      const { width: w, height: h } = this.config;
-      const { value, disabled, locale } = this.props;
-      if (this.source !== value) {
-        this.source = value;
-        this.focusDate = initialDate(value);
+      const { width: w, height: h } = ui.config;
+      const { value, disabled, locale } = ui.props;
+      if (ui.source !== value) {
+        ui.source = value;
+        ui.focusDate = initialDate(value);
       }
-      const t = theme(this.props),
-        pr = this.PR;
-      const { header, top, col, row } = this.layout;
+      const t = theme(ui.props),
+        pr = ui.PR;
+      const { header, top, col, row } = ui.layout;
       if (col < 10 || row < 10) return;
-      const focus = this.state.focused && !disabled;
-      const hover = this.state.hover && !disabled ? this.hover : undefined;
+      const focus = ui.focused && !disabled;
+      const hover = ui.hovered && !disabled ? ui.hover : undefined;
       const english = locale === 'en',
-        d = this.focusDate;
+        d = ui.focusDate;
       const title = english
         ? englishMonth.format(d)
         : d.getUTCFullYear() + ' 年 ' + (d.getUTCMonth() + 1) + ' 月';
@@ -186,7 +193,7 @@ export class Calendar extends Interactive<CalendarProps> {
           label(b, pr, name, 7 + (i + 0.5) * col, (header + top) / 2, col, t.muted, sized(t, 11))
         );
         const r = Math.max(1, Math.min(row / 2 - 2, col / 2 - 2, 17));
-        const first = this.first();
+        const first = ui.first();
         for (let i = 0; i < 42; i++) {
           const date = daysFrom(first, i);
           if (!validYear(date)) continue;
@@ -213,8 +220,11 @@ export class Calendar extends Interactive<CalendarProps> {
         c.restore();
       }
     };
-  }
-}
+  },
+  { focusable: true, width: 320, height: 320 }
+);
+export type Calendar = Interactive<CalendarProps>;
+export const Calendar = CalendarLayer.surface as LayerSurface<Calendar>;
 
 export interface CarouselProps extends Styled {
   items: readonly string[];
@@ -227,107 +237,112 @@ export interface CarouselProps extends Styled {
 
 const wrap = (i: number, n: number) => ((i % n) + n) % n;
 
-export class Carousel extends Interactive<CarouselProps> {
-  private count = 0;
-  private destination = 0;
-  private direction = 0;
-  get interactive() {
-    return super.interactive && this.props.items.length > 1;
-  }
-  private get index() {
-    const { items, value } = this.props;
-    return Math.max(0, Math.min(items.length - 1, Number.isFinite(value) ? Math.trunc(value) : 0));
-  }
-  private get layout() {
-    const { width: w, height: h } = this.config,
-      n = this.props.items.length;
-    const bar = n > 1 ? Math.min(36, h * 0.4) : 0;
-    const dots = Math.max(0, Math.min(n, Math.floor((w - 2 * bar) / 20), 9));
-    const start = Math.max(0, Math.min(n - dots, this.index - Math.floor(dots / 2)));
-    return { bar, dots, start, left: (w - 20 * dots) / 2, body: h - bar };
-  }
-  private hit(x: number, y: number) {
-    const { bar, dots, start, left, body } = this.layout;
-    if (y < body || !bar) return;
-    if (x < bar) return -1;
-    if (x >= this.config.width - bar) return -2;
-    const dot = Math.floor((x - left) / 20);
-    if (dot >= 0 && dot < dots) return start + dot;
-  }
-  protected acceptsPointer(x: number, y: number) {
-    return this.hit(x, y) !== undefined;
-  }
-  private change(index: number, direction = 0) {
-    if (!this.interactive || this.index === index) return;
-    this.direction = direction;
-    this.props.onChange(index);
-  }
-  private step(direction: number) {
-    this.change(wrap(this.index + direction, this.props.items.length), direction);
-  }
-  activate(x: number, y: number) {
-    const hit = this.hit(x, y);
-    if (hit === undefined) return;
-    if (hit < 0) this.step(hit === -1 ? -1 : 1);
-    else this.change(hit);
-  }
-  key(e: KeyboardEvent) {
-    switch (e.key) {
-      case 'ArrowLeft':
-        this.step(-1);
-        break;
-      case 'Enter':
-      case ' ':
-      case 'ArrowRight':
-        this.step(1);
-        break;
-      case 'Home':
-        this.change(0);
-        break;
-      case 'End':
-        this.change(this.props.items.length - 1);
-        break;
-      default:
-        return super.key(e);
-    }
-    e.preventDefault();
-  }
-  // Follow the shortest path across the seam, preserving velocity on rapid inputs.
-  private position(index: number, n: number) {
-    const reset = n !== this.count;
-    if (reset) {
-      this.count = n;
-      this.destination = index;
-    } else {
-      let delta = index - wrap(this.destination, n);
-      if (Math.abs(delta) > n / 2) delta -= Math.sign(delta) * n;
-      if (this.direction && Math.abs(delta) === n / 2) delta = this.direction * Math.abs(delta);
-      this.destination += delta;
-    }
-    this.direction = 0;
-    return this.spring('slide', this.destination, 26, reset);
-  }
-  render() {
+export const CarouselLayer = /* @__PURE__ */ mot<CarouselProps>(
+  'layer',
+  (scope) => {
+    const base = useInteractive(scope);
+    const previousKey = base.key.bind(base);
+    const ui = behavior(base, {
+      count: 0,
+      destination: 0,
+      direction: 0,
+      get interactive() {
+        return !this.props.disabled && this.props.items.length > 1;
+      },
+      get index() {
+        const { items, value } = this.props;
+        return Math.max(0, Math.min(items.length - 1, Number.isFinite(value) ? Math.trunc(value) : 0));
+      },
+      get layout() {
+        const { width: w, height: h } = this.config,
+          n = this.props.items.length;
+        const bar = n > 1 ? Math.min(36, h * 0.4) : 0;
+        const dots = Math.max(0, Math.min(n, Math.floor((w - 2 * bar) / 20), 9));
+        const start = Math.max(0, Math.min(n - dots, this.index - Math.floor(dots / 2)));
+        return { bar, dots, start, left: (w - 20 * dots) / 2, body: h - bar };
+      },
+      hit(x: number, y: number) {
+        const { bar, dots, start, left, body } = this.layout;
+        if (y < body || !bar) return;
+        if (x < bar) return -1;
+        if (x >= this.config.width - bar) return -2;
+        const dot = Math.floor((x - left) / 20);
+        if (dot >= 0 && dot < dots) return start + dot;
+      },
+      acceptsPointer(x: number, y: number) {
+        return this.hit(x, y) !== undefined;
+      },
+      change(index: number, direction = 0) {
+        if (!this.interactive || this.index === index) return;
+        this.direction = direction;
+        this.props.onChange(index);
+      },
+      step(direction: number) {
+        this.change(wrap(this.index + direction, this.props.items.length), direction);
+      },
+      activate(x: number, y: number) {
+        const hit = this.hit(x, y);
+        if (hit === undefined) return;
+        if (hit < 0) this.step(hit === -1 ? -1 : 1);
+        else this.change(hit);
+      },
+      key(e: KeyboardEvent) {
+        switch (e.key) {
+          case 'ArrowLeft':
+            this.step(-1);
+            break;
+          case 'Enter':
+          case ' ':
+          case 'ArrowRight':
+            this.step(1);
+            break;
+          case 'Home':
+            this.change(0);
+            break;
+          case 'End':
+            this.change(this.props.items.length - 1);
+            break;
+          default:
+            return previousKey(e);
+        }
+        e.preventDefault();
+      },
+      // Follow the shortest path across the seam, preserving velocity on rapid inputs.
+      position(index: number, n: number) {
+        const reset = n !== this.count;
+        if (reset) {
+          this.count = n;
+          this.destination = index;
+        } else {
+          let delta = index - wrap(this.destination, n);
+          if (Math.abs(delta) > n / 2) delta -= Math.sign(delta) * n;
+          if (this.direction && Math.abs(delta) === n / 2) delta = this.direction * Math.abs(delta);
+          this.destination += delta;
+        }
+        this.direction = 0;
+        return this.spring('slide', this.destination, 26, reset);
+      },
+    });
     return (b: Brush) => {
-      const { items, renderItem, disabled, locale } = this.props;
-      const { width: w, height: h } = this.config;
+      const { items, renderItem, disabled, locale } = ui.props;
+      const { width: w, height: h } = ui.config;
       const n = items.length,
-        pr = this.PR,
-        t = theme(this.props);
-      const { body, bar, dots, start, left } = this.layout;
+        pr = ui.PR,
+        t = theme(ui.props);
+      const { body, bar, dots, start, left } = ui.layout;
       if (!w || !h) return;
       if (!n) {
-        this.count = 0;
+        ui.count = 0;
         label(b, pr, locale === 'en' ? 'No slides' : '暂无内容', w / 2, h / 2, w, t.muted, t.font);
         return;
       }
-      const index = this.index,
-        pos = this.position(index, n);
+      const index = ui.index,
+        pos = ui.position(index, n);
       const c = b.ctx;
       c.save();
       try {
         if (disabled) c.globalAlpha *= 0.52;
-        const focus = !disabled && this.state.focused && n > 1;
+        const focus = !disabled && ui.focused && n > 1;
         b.circleRect([0.5, 0.5, w - 1, h - 1, 12], {
           fillStyle: t.surface,
           strokeStyle: focus ? t.accent : t.border,
@@ -369,5 +384,8 @@ export class Carousel extends Interactive<CarouselProps> {
         c.restore();
       }
     };
-  }
-}
+  },
+  { focusable: true, width: 320, height: 180 }
+);
+export type Carousel = Interactive<CarouselProps>;
+export const Carousel = CarouselLayer.surface as LayerSurface<Carousel>;

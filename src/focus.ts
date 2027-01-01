@@ -1,14 +1,16 @@
-import { Element, ElementConfig, pickAt } from 'motmot/core';
-import { MotionElement } from './motion';
+import type { LayerScope } from 'motmot/runtime';
+import { behavior } from './behavior';
+import { RenderNode, pickAt } from 'motmot/core';
+import { useMotion } from './motion';
 import { Styled } from './theme';
 
-export function bounds(node: Element) {
+export function bounds(node: RenderNode) {
   let x = 0,
     y = 0,
     current = node;
-  while (current.view.parent) {
-    const parent: Element = current.view.parent;
-    const place = parent.view.placements.find((p) => p.child === current);
+  while (current.renderParent) {
+    const parent: RenderNode = current.renderParent;
+    const place = parent.placedChildren.find((p) => p.child === current);
     if (place) {
       x += place.x;
       y += place.y;
@@ -45,10 +47,10 @@ export function bindFocusTraversal(canvas: HTMLCanvasElement, move: Traverse) {
     canvas.removeEventListener('keydown', enter);
   };
 }
-class FocusHost {
+export class FocusHost {
   active?: Interactive<Styled>;
   members = new Set<Interactive<Styled>>();
-  constructor(readonly canvas: HTMLCanvasElement, readonly root: Element) {
+  constructor(readonly canvas: HTMLCanvasElement, readonly root: RenderNode) {
     if (!canvas.hasAttribute('tabindex')) canvas.tabIndex = 0;
     canvas.addEventListener('keydown', this.handle);
     canvas.addEventListener('blur', this.leave);
@@ -65,12 +67,17 @@ class FocusHost {
     const x = ((finger.clientX - rect.left) * this.root.config.width) / rect.width;
     const y = ((finger.clientY - rect.top) * this.root.config.height) / rect.height;
     const target = pickAt(this.root, x, y)?.target;
-    if (target instanceof Interactive && target.interactive) target.touchPress?.(finger.identifier);
+    if (isInteractive(target) && target.interactive) target.touchPress?.(finger.identifier);
   };
   clear = (event: MouseEvent) => {
     if (this.active) {
       const { x, y, width, height } = bounds(this.active);
-      if (event.clientX >= x && event.clientX < x + width && event.clientY >= y && event.clientY < y + height)
+      if (
+        event.clientX >= x &&
+        event.clientX < x + width &&
+        event.clientY >= y &&
+        event.clientY < y + height
+      )
         return;
     }
     this.focus();
@@ -89,10 +96,10 @@ class FocusHost {
   // Only a path through the current frame may receive keyboard actions.
   isCurrent(item: Interactive<Styled>) {
     if (this.active !== item) return false;
-    let node: Element = item;
+    let node: RenderNode = item;
     while (node !== this.root) {
-      const parent: Element | undefined = node.view.parent;
-      if (!parent || node.disposed || !parent.view.placements.some((p) => p.child === node)) return false;
+      const parent: RenderNode | undefined = node.renderParent;
+      if (!parent || node.disposed || !parent.placedChildren.some((p) => p.child === node)) return false;
       node = parent;
     }
     return !node.disposed && item.interactive;
@@ -106,9 +113,9 @@ class FocusHost {
         return;
       }
       const items: Interactive<Styled>[] = [];
-      const walk = (node: Element) => {
-        if (node instanceof Interactive && node.interactive && !node.disposed) items.push(node);
-        for (const p of node.view.placements) walk(p.child);
+      const walk = (node: RenderNode) => {
+        if (isInteractive(node) && node.interactive && !node.disposed) items.push(node);
+        for (const p of node.placedChildren) walk(p.child);
       };
       walk(this.root);
       const start = this.active ? items.indexOf(this.active) : event.shiftKey ? items.length : -1;
@@ -141,14 +148,14 @@ export function blurDetachedUI(canvas: HTMLCanvasElement) {
   if (!host?.active) return;
   if (!host.isCurrent(host.active)) return host.focus();
   // An ancestor may still be in the viewport although this editor is fully clipped.
-  let current: Element = host.active;
+  let current: RenderNode = host.active;
   let left = 0,
     top = 0,
     right = current.config.width,
     bottom = current.config.height;
-  while (current.view.parent) {
-    const parent: Element = current.view.parent;
-    const p = parent.view.placements.find((item) => item.child === current)!;
+  while (current.renderParent) {
+    const parent: RenderNode = current.renderParent;
+    const p = parent.placedChildren.find((item) => item.child === current)!;
     if (p.radians) return; // A rectangular clip cannot prove a rotated control invisible.
     left = Math.max(0, left + p.x);
     top = Math.max(0, top + p.y);
@@ -161,79 +168,94 @@ export function blurDetachedUI(canvas: HTMLCanvasElement) {
 export function blurUI(canvas: HTMLCanvasElement) {
   hosts.get(canvas)?.focus();
 }
-export abstract class Interactive<P extends Styled> extends MotionElement<P> {
-  host?: FocusHost;
-  editing = false;
-  cursor = 'pointer';
-  get interactive() {
-    return !this.props.disabled;
-  }
-  /** Composite controls can reserve a handle and leave pane events to their children. */
-  protected acceptsPointer(_x: number, _y: number) {
-    return true;
-  }
-  constructor(config: ElementConfig = {}) {
-    super({ alpha: true, ...config });
-  }
-  created() {
-    let root: Element = this;
-    while (root.view.parent) root = root.view.parent;
-    if (typeof HTMLCanvasElement !== 'undefined' && root.canvas instanceof HTMLCanvasElement) {
-      const c = root.canvas;
-      this.host = hosts.get(c) ?? new FocusHost(c, root);
-      hosts.set(c, this.host);
-      this.host.members.add(this);
-    }
-    this.addEventListener('in', () => {
-      if (this.interactive) {
-        this.changeCursor(this.cursor);
-        void this.setState({ hover: true });
-      }
-    });
-    this.addEventListener('out', () => {
-      this.changeCursor('default');
-      void this.setState({ hover: false });
-    });
-    this.addEventListener('mousedown', ({ event, x, y }) => {
-      if (!this.acceptsPointer(x, y) || !this.interactive || (event as MouseEvent).button !== 0) return;
-      event.preventDefault();
-      this.focus();
-      this.press(x, y, event as MouseEvent);
-    });
-    this.addEventListener('click', ({ event, x, y }) => {
-      if (!this.acceptsPointer(x, y)) return;
-      event.stopPropagation();
-      if (!this.interactive) return;
-      if (this.host?.active !== this) this.focus();
-      this.activate(x, y);
-    });
-  }
-  focus() {
-    if (this.disposed || !this.interactive || !this.host) return;
-    if (!this.editing) this.host.canvas.focus({ preventScroll: true });
-    this.host.focus(this);
-  }
-  focusChanged(focused: boolean) {
-    void this.setState({ focused });
-  }
-  press(_x: number, _y: number, _event: MouseEvent) {}
-  /** @internal Visual feedback only. The browser still dispatches the activation click. */
-  touchPress?(id: number): void;
-  abstract activate(x: number, y: number): void;
-  key(e: KeyboardEvent) {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      this.activate(this.config.width / 2, this.config.height / 2);
-    }
-    if (e.key === 'Escape') this.host?.focus();
-  }
 
-  destroyed() {
-    this.host?.remove(this);
-  }
+const members = new WeakSet<RenderNode>();
+export type Interactive<P extends Styled> = ReturnType<typeof useInteractive<P>>;
+export function isInteractive(node: unknown): node is Interactive<Styled> {
+  return node instanceof RenderNode && members.has(node);
 }
 
-/** The current logical focus belongs to one canvas, even when editing via an IME. */
+export function useInteractive<P extends Styled>(scope: LayerScope<P>) {
+  const hover = scope.signal(false);
+  const focus = scope.signal(false);
+  const ui = behavior(useMotion(scope), {
+    host: undefined as FocusHost | undefined,
+    cursor: 'pointer',
+    editing: false,
+    get focused() {
+      return focus.value;
+    },
+    get hovered() {
+      return hover.value;
+    },
+    get interactive() {
+      return !scope.props.disabled;
+    },
+    acceptsPointer(_x: number, _y: number) {
+      return true;
+    },
+    focus() {
+      if (this.disposed || !this.interactive || !this.host) return;
+      if (!this.editing) this.host.canvas.focus({ preventScroll: true });
+      this.host.focus(this);
+    },
+    focusChanged(active: boolean) {
+      focus.value = active;
+    },
+    press(_x: number, _y: number, _event: MouseEvent) {},
+    touchPress: undefined as ((id: number) => void) | undefined,
+    activate(_x: number, _y: number) {},
+    key(e: KeyboardEvent) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        this.activate(this.config.width / 2, this.config.height / 2);
+      }
+      if (e.key === 'Escape') this.host?.focus();
+    },
+  });
+  scope.beforePaint(() => {
+    if (ui.host?.active === ui && !ui.interactive) ui.host.focus();
+  });
+  scope.onCleanup(() => {
+    members.delete(ui);
+    ui.host?.remove(ui);
+  });
+  scope.onMount(() => {
+    members.add(ui);
+    let root: RenderNode = ui;
+    while (root.renderParent) root = root.renderParent;
+    if (typeof HTMLCanvasElement !== 'undefined' && root.canvas instanceof HTMLCanvasElement) {
+      const canvas = root.canvas;
+      ui.host = hosts.get(canvas) ?? new FocusHost(canvas, root);
+      hosts.set(canvas, ui.host);
+      ui.host.members.add(ui);
+    }
+    ui.addEventListener('in', () => {
+      if (!ui.interactive) return;
+      ui.changeCursor(ui.cursor);
+      hover.value = true;
+    });
+    ui.addEventListener('out', () => {
+      ui.changeCursor('default');
+      hover.value = false;
+    });
+    ui.addEventListener('mousedown', ({ event, x, y }) => {
+      if (!ui.acceptsPointer(x, y) || !ui.interactive || (event as MouseEvent).button !== 0) return;
+      event.preventDefault();
+      ui.focus();
+      ui.press(x, y, event as MouseEvent);
+    });
+    ui.addEventListener('click', ({ event, x, y }) => {
+      if (!ui.acceptsPointer(x, y)) return;
+      event.stopPropagation();
+      if (!ui.interactive) return;
+      if (ui.host?.active !== ui) ui.focus();
+      ui.activate(x, y);
+    });
+  });
+  return ui;
+}
+
 export function focusedUI(canvas: HTMLCanvasElement) {
   return hosts.get(canvas)?.active;
 }

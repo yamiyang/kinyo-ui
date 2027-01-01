@@ -1,4 +1,5 @@
-import { Element } from 'motmot/core';
+import type { LayerScope } from 'motmot/runtime';
+import { behavior } from './behavior';
 import { Styled } from './theme';
 
 type Spring = { value: number; speed: number; time: number; target: number };
@@ -47,35 +48,31 @@ export class SpringTracks {
   }
 }
 
-export abstract class MotionElement<P extends Styled> extends Element<P> {
-  state = { hover: false, focused: false, revision: 0 };
-  private tracks = new SpringTracks();
-  private pending = false;
-
-  invalidate() {
-    void this.setState({ revision: this.state.revision + 1 });
-  }
-
-  // Schedule through Motmot once the painter has finished collecting dependencies.
-  // A second requestAnimationFrame here would halve the effective frame rate.
-  protected advance() {
-    if (this.pending) return;
-    this.pending = true;
+export function useMotion<P extends Styled>(scope: LayerScope<P>) {
+  const tracks = new SpringTracks();
+  let pending = false;
+  const invalidate = () => {
+    if (!scope.node.disposed) void scope.invalidate();
+  };
+  function advance() {
+    if (pending) return;
+    pending = true;
     queueMicrotask(() => {
-      this.pending = false;
-      if (!this.disposed) this.invalidate();
+      pending = false;
+      invalidate();
     });
   }
-
-  protected get animated() {
-    return canAnimate(this.props);
-  }
-
-  protected spring(name: string, target: number, rate = 25, snap = false) {
-    void this.state.revision;
-    this.tracks.moving = false;
-    const value = this.tracks.sample(name, target, rate, snap || !this.animated);
-    if (this.tracks.moving) this.advance();
-    return value;
-  }
+  return behavior(scope.node, {
+    get animated() {
+      return canAnimate(scope.props);
+    },
+    invalidate,
+    advance,
+    spring(name: string, target: number, rate = 25, snap = false) {
+      tracks.moving = false;
+      const value = tracks.sample(name, target, rate, snap || !canAnimate(scope.props));
+      if (tracks.moving) advance();
+      return value;
+    },
+  });
 }

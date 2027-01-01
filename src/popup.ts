@@ -1,4 +1,4 @@
-import type { Brush, Element } from 'motmot/core';
+import type { Brush, RenderNode } from 'motmot/core';
 import { bounds, type Interactive } from './focus';
 import type { Styled, Theme } from './theme';
 
@@ -7,15 +7,16 @@ import type { Styled, Theme } from './theme';
 export function webField(b: Brush, owner: Interactive<Styled>, t: Theme, error = false) {
   const { width: w, height: h } = owner.config;
   const enabled = !owner.props.disabled;
-  const focused = enabled && owner.state.focused;
+  const focused = enabled && owner.focused;
   const radius = Math.min(10, w / 2, h / 2);
   const inset = Math.min(2.5, radius / 2);
   const frame = [inset, inset, w - 2 * inset, h - 2 * inset, radius - inset];
   const danger = '#d04635';
-  if (focused) b.circleRect([0, 0, w, h, radius], { fillStyle: error ? danger : t.accent, globalAlpha: 0.2 });
+  if (focused)
+    b.circleRect([0, 0, w, h, radius], { fillStyle: error ? danger : t.accent, globalAlpha: 0.2 });
   b.circleRect(frame, {
     fillStyle: enabled ? t.surface : t.soft,
-    strokeStyle: error ? danger : enabled && (focused || owner.state.hover) ? t.muted : t.border,
+    strokeStyle: error ? danger : enabled && (focused || owner.hovered) ? t.muted : t.border,
     lineWidth: owner.PR,
   });
   if (focused && !error)
@@ -46,7 +47,7 @@ export function dismissPopup(canvas: HTMLCanvasElement) {
 }
 
 // A second 2D surface lets a popup extend past a component's clipping boundary.
-export function showPopup(owner: Element, spec: Popup) {
+export function showPopup(owner: RenderNode, spec: Popup) {
   const r = bounds(owner);
   const canvas = document.createElement('canvas');
   const ratio = window.devicePixelRatio || 1;
@@ -129,7 +130,10 @@ export function showPopup(owner: Element, spec: Popup) {
   window.addEventListener('blur', spec.close, capture);
   canvas.onmousedown = (e) => e.preventDefault();
   const local = (e: MouseEvent) =>
-    [(e.offsetX - (spec.center ? left : 0)) / scale, (e.offsetY - (spec.center ? top : 0)) / scale] as const;
+    [
+      (e.offsetX - (spec.center ? left : 0)) / scale,
+      (e.offsetY - (spec.center ? top : 0)) / scale,
+    ] as const;
   canvas.onmousemove = (e) => {
     if (spec.move) {
       spec.move(...local(e));

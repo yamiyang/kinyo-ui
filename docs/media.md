@@ -5,7 +5,7 @@
 Start with `<canvas id="photo"></canvas><canvas id="film"></canvas>` and point the URLs at your own files. Dimensions and corner radii use logical pixels. Motmot applies the canvas pixel ratio.
 
 ```ts
-import { Image as CanvasImage, Video } from 'motmot-ui'
+import { Image as CanvasImage, Video } from 'motmot-ui/layers'
 
 const photo = new CanvasImage({
   canvas: document.querySelector<HTMLCanvasElement>('#photo')!,

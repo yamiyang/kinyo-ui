@@ -5,52 +5,49 @@
 Run this in a browser TypeScript entry point after the page body exists. Click any tool. Only the selected button stays filled across the three groups. Drag the bottom divider to resize the last two buttons.
 
 ```ts
-import { Element, useElement } from 'motmot/core'
-import { Button, Grid, Splitter, Stack, type Cell } from 'motmot-ui'
+import { createApp, mot } from 'motmot'
+import { useRenderNode } from 'motmot/core'
+import { Button, Grid, Splitter, Stack, type Cell } from 'motmot-ui/layers'
 
-class Palette extends Element {
-  state = { tool: 'Move', split: 40 }
-
-  render() {
-    return () => {
-      const { width } = this.config
-      const { tool, split } = this.state
-
-      const renderItem = (name: string, box: Cell) => {
-        const { x, y, width, height } = box
-        const button = useElement(Button, { key: name, width, height })
-        button({
-          text: name,
-          variant: tool === name ? 'solid' : 'outline',
-          action: () => { void this.setState({ tool: name }) },
-        }).paste({ x, y })
-      }
-
-      const view = useElement(Stack, { key: 'view', width, height: 44 })
-      view({ items: ['Move', 'Zoom'], weights: [2, 1], renderItem }).paste()
-
-      const draw = useElement(Grid, { key: 'draw', width, height: 96 })
-      draw({
-        items: ['Line', 'Arrow', 'Box', 'Circle'], columns: 2, renderItem,
-      }).paste({ y: 52 })
-
-      const write = useElement(Splitter, { key: 'write', width, height: 44 })
-      write({
-        items: ['Text', 'Note'], value: split, min: 25, max: 75, renderItem,
-        onChange: (split) => { void this.setState({ split }) },
-      }).paste({ y: 156 })
+const Palette = mot('layer', ({ node, signal }) => {
+  const tool = signal('Move')
+  const split = signal(40)
+  return () => {
+    const { width } = node.config
+    const renderItem = (name: string, box: Cell) => {
+      const { x, y, width, height } = box
+      const button = useRenderNode(Button, { key: name, width, height })
+      button({
+        text: name,
+        variant: tool.value === name ? 'solid' : 'outline',
+        action: () => { tool.value = name },
+      }).paste({ x, y })
     }
+
+    const view = useRenderNode(Stack, { key: 'view', width, height: 44 })
+    view({ items: ['Move', 'Zoom'], weights: [2, 1], renderItem }).paste()
+
+    const draw = useRenderNode(Grid, { key: 'draw', width, height: 96 })
+    draw({
+      items: ['Line', 'Arrow', 'Box', 'Circle'], columns: 2, renderItem,
+    }).paste({ y: 52 })
+
+    const write = useRenderNode(Splitter, { key: 'write', width, height: 44 })
+    write({
+      items: ['Text', 'Note'], value: split.value, min: 25, max: 75, renderItem,
+      onChange: (next) => { split.value = next },
+    }).paste({ y: 156 })
   }
-}
+}, { width: 360, height: 200 })
 
 const canvas = document.body.appendChild(document.createElement('canvas'))
-const palette = new Palette({ canvas, width: 360, height: 200, alpha: true })
-palette.init({})
+const app = createApp(canvas, { width: 360, height: 200 })
+app.render(Palette({}))
 ```
 
 ## How the layout works
 
-- Each layout calls `renderItem(item, box, index)` during its own paint. Give `useElement` a stable key unique among siblings. The palette uses unique tool names. Use IDs if labels can change. Pass the cell dimensions to the child and its local coordinates to `.paste()`. Motmot handles the pixel ratio.
+- Each layout calls `renderItem(item, box, index)` during its own paint. Give `useRenderNode` a stable key unique among siblings. The palette uses unique tool names. Use IDs if labels can change. Pass the cell dimensions to the child and its local coordinates to `.paste()`. Motmot handles the pixel ratio.
 - `Stack` divides a row by `weights`. Set `direction` to `'column'` for a vertical stack. `Grid` fills each row from left to right using the requested number of `columns`. Both default to an 8-pixel `gap`. Omit `renderItem` to display the item labels.
 - `Splitter` divides two panes. Its `value` is the first pane’s percentage after reserving the handle. The parent stores each `onChange` result and passes it back as `value`. Focus the handle and use Left, Right, Home or End to adjust it.
 
@@ -70,7 +67,7 @@ palette.init({})
 
 ## Input and popup boundaries
 
-Feed each input’s `onChange` result back as `value`. Keep editing and popups on a main-thread HTML canvas. A hidden native field handles IME composition and paste. Popups use a separate canvas positioned within the browser viewport, so a snapshot of the root alone excludes them. Call `palette.destroy()` when unmounting. It also disposes the children.
+Feed each input’s `onChange` result back as `value`. Keep editing and popups on a main-thread HTML canvas. A hidden native field handles IME composition and paste. Popups use a separate canvas positioned within the browser viewport, so a snapshot of the root alone excludes them. Call `app.unmount()` when unmounting. It also disposes the children.
 
 For a chat composer, pass `submitOnEnter: true` and `onSubmit(value)` to `Textarea`. Enter sends once, Shift+Enter inserts a newline and confirming an IME candidate does not submit. The default `Textarea` inserts newlines. The default single-line `Input` submits on Enter.
 

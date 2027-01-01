@@ -33,9 +33,9 @@ const app = createApp(document.querySelector('canvas')!, { width: 320, height: 4
 app.render(<Volume />)
 ```
 
-在 JSX 和纯 TypeScript 中，所有组件都可以直接从 `motmot` 导入。已有的 `motmot-ui/native` 导入仍指向同一组组件。组件卸载时调用 `app.unmount()` 释放整个应用的资源。开发框架时，在主仓库执行 `npm run setup` 构建配套版本。
+在 JSX 和纯 TypeScript 中，所有组件都可以直接从 `motmot` 导入。`motmot-ui` 导出同一组函数组件。旧版类组件和子路径的替换方式见[迁移指南](docs/migration.zh.md)。组件卸载时调用 `app.unmount()` 释放整个应用的资源。开发框架时，在主仓库执行 `npm run setup` 构建配套版本。
 
-## 兼容已有的绘制代码
+## 布局和文字工具
 
 从 `motmot-ui` 一起导入控件、布局和文字排版。只需算法时，可以单独使用 `motmot-layout` 或 `motmot-text`。两种入口共享相同的实现和文字测量缓存。
 

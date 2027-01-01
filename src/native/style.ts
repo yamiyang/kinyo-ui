@@ -1,6 +1,7 @@
 import { brushMeasure, layoutText } from 'motmot-text';
 import type { Style, ControlMetrics } from 'motmot/runtime';
-import { defaultTheme, type ButtonProps, type InputProps, type TypographyProps } from '../index';
+import { defaultTheme } from '../theme';
+import type { ButtonProps, InputProps, TypographyProps } from '../layers';
 
 // Explicit sides replace the corresponding defaults. Layout has already
 // added explicit padding, so only missing sides contribute to intrinsic size.

@@ -1,7 +1,11 @@
+import { mot, type LayerSurface } from 'motmot/runtime';
+
+import { behavior } from './behavior';
+import { useInteractive, type Interactive } from './focus';
 import type { Brush } from 'motmot/core';
 import { drawText } from 'motmot-text';
 import { type ChoiceProps, option } from './choice';
-import { Interactive } from './focus';
+
 import { canAnimate, SpringTracks } from './motion';
 import { theme } from './theme';
 
@@ -160,49 +164,53 @@ export class NavigationBarPainter {
 }
 
 /** Controlled navigation with one focus stop and fixed, variable-width targets. */
-export class NavigationBar extends Interactive<NavigationBarProps> {
-  private painter = new NavigationBarPainter();
-  private pointer?: Pointer;
-  created() {
-    super.created();
-    this.addEventListener('mousemove', ({ x, y }) => {
-      const before = this.pointer && this.painter.hit(this.pointer.x, this.pointer.y);
-      this.pointer = { x, y };
-      if (before !== this.painter.hit(x, y)) this.invalidate();
+
+export const NavigationBarLayer = /* @__PURE__ */ mot<NavigationBarProps>(
+  'layer',
+  (scope) => {
+    const base = useInteractive(scope);
+    const previousKey = base.key.bind(base);
+    const ui = behavior(base, {
+      painter: new NavigationBarPainter(),
+      pointer: undefined as Pointer | undefined,
+      activate(x: number, y: number) {
+        const item = this.painter.hit(x, y);
+        if (item && !item.disabled && !this.props.disabled) this.props.onChange(item.value);
+      },
+      key(e: KeyboardEvent) {
+        const choices = this.props.options.map(option).filter((item) => !item.disabled);
+        if (!choices.length || this.props.disabled) return;
+        const i = choices.findIndex((item) => item.value === this.props.value);
+        const n = choices.length;
+        let target = i;
+        if (e.key === 'ArrowLeft') target = i <= 0 ? n - 1 : i - 1;
+        else if (e.key === 'ArrowRight') target = (i + 1) % n;
+        else if (e.key === 'Home') target = 0;
+        else if (e.key === 'End') target = n - 1;
+        else if (e.key !== 'Enter' && e.key !== ' ') return previousKey(e);
+        e.preventDefault();
+        if (target >= 0) this.props.onChange(choices[target].value);
+      },
     });
-    this.addEventListener('out', () => {
-      this.pointer = undefined;
+    scope.onMount(() => {
+      ui.addEventListener('mousemove', ({ x, y }) => {
+        const before = ui.pointer && ui.painter.hit(ui.pointer.x, ui.pointer.y);
+        ui.pointer = { x, y };
+        if (before !== ui.painter.hit(x, y)) ui.invalidate();
+      });
+      ui.addEventListener('out', () => {
+        ui.pointer = undefined;
+      });
     });
-  }
-  activate(x: number, y: number) {
-    const item = this.painter.hit(x, y);
-    if (item && !item.disabled && !this.props.disabled) this.props.onChange(item.value);
-  }
-  key(e: KeyboardEvent) {
-    const choices = this.props.options.map(option).filter((item) => !item.disabled);
-    if (!choices.length || this.props.disabled) return;
-    const i = choices.findIndex((item) => item.value === this.props.value);
-    const n = choices.length;
-    let target = i;
-    if (e.key === 'ArrowLeft') target = i <= 0 ? n - 1 : i - 1;
-    else if (e.key === 'ArrowRight') target = (i + 1) % n;
-    else if (e.key === 'Home') target = 0;
-    else if (e.key === 'End') target = n - 1;
-    else if (e.key !== 'Enter' && e.key !== ' ') return super.key(e);
-    e.preventDefault();
-    if (target >= 0) this.props.onChange(choices[target].value);
-  }
-  render() {
     return ({ ctx: c }: Brush) => {
-      void this.state.revision;
-      const { width, height } = this.config;
+      const { width, height } = ui.config;
       c.save();
-      c.scale(this.PR, this.PR);
-      const result = this.painter.paint(c, width, height, this.props, this.pointer);
-      if (this.state.focused && !this.props.disabled) {
-        const active = result.items.find((item) => item.value === this.props.value);
+      c.scale(ui.PR, ui.PR);
+      const result = ui.painter.paint(c, width, height, ui.props, ui.pointer);
+      if (ui.focused && !ui.props.disabled) {
+        const active = result.items.find((item) => item.value === ui.props.value);
         if (active) {
-          c.strokeStyle = theme(this.props).accent;
+          c.strokeStyle = theme(ui.props).accent;
           c.lineWidth = 1.5;
           c.beginPath();
           c.roundRect(active.x + 1, active.y + 2, Math.max(0, active.w - 2), Math.max(0, active.h - 4), 18);
@@ -210,7 +218,10 @@ export class NavigationBar extends Interactive<NavigationBarProps> {
         }
       }
       c.restore();
-      if (result.moving) this.advance();
+      if (result.moving) ui.advance();
     };
-  }
-}
+  },
+  { focusable: true, width: 360, height: 56 }
+);
+export type NavigationBar = Interactive<NavigationBarProps>;
+export const NavigationBar = NavigationBarLayer.surface as LayerSurface<NavigationBar>;

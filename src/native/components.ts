@@ -142,7 +142,9 @@ function renderDialog({
 export const Collapse = /* @__PURE__ */ mot<Parameters<typeof renderCollapse>[0]>(() => renderCollapse);
 export const Dialog = /* @__PURE__ */ mot<Parameters<typeof renderDialog>[0]>(() => renderDialog);
 // Keep one setup identity across value changes and retain generic option inference.
-export const RadioGroup = /* @__PURE__ */ mot<Parameters<typeof renderRadios>[0]>(() => renderRadios) as typeof renderRadios;
+export const RadioGroup = /* @__PURE__ */ mot<Parameters<typeof renderRadios>[0]>(
+  () => renderRadios
+) as typeof renderRadios;
 
 /** A centered content column. Its children remain ordinary keyed Motmot nodes. */
 export const Container = /* @__PURE__ */ mot<Props & { contentWidth?: number }>(

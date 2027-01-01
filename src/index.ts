@@ -1,24 +1,13 @@
+// Application code and the motmot facade share one set of definitions.
+export * from './native';
 export * from './theme';
-export * from './controls';
-export * from './indicators';
-export * from './input';
-export * from './choice';
-export * from './values';
-export { focusedUI, blurUI, blurDetachedUI, Interactive, bindFocusTraversal } from './focus';
-export * from './display';
-export * from './canvas';
-export * from './navigation';
-export { Image, type ImageProps, type MediaFit } from './image';
-export { Video, type VideoProps } from './video';
-export * from './basic';
-export * from './layout';
-export * from './actions';
-export * from './data';
-export * from './entry';
-export * from './message';
-export * from './drawer';
-export * from './presentation';
-export * from './transfer';
+export type { ActionProps as ButtonProps, EditorProps as InputProps } from './native';
+export type { ChoiceProps, Option, MultiSelectProps } from './choice';
+export type { NumericProps } from './values';
+export type { ToggleProps } from './controls';
+export type { ImageProps, MediaFit } from './image';
+export type { VideoProps } from './video';
+export type { Cell } from './layout';
 
 // The standalone packages ship CommonJS. Explicit re-exports keep the
 // browser entry statically analyzable without pulling in every control.
@@ -48,4 +37,3 @@ export {
   type TextLine,
   type TextRun,
 } from 'motmot-text';
-export { dismissPopup } from './popup';

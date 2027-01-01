@@ -1,4 +1,4 @@
-import type { Element } from 'motmot/core';
+import type { RenderNode } from 'motmot/core';
 import type { Interactive } from './focus';
 import type { Styled } from './theme';
 
@@ -7,8 +7,8 @@ type Pointer = Pick<MouseEvent, 'clientX' | 'clientY'>;
 
 // Map the captured pointer back through the live placement tree, even outside
 // the original hit area. Drop the gesture when a parent removes the control.
-function local(node: Element, point: Pointer): { x: number; y: number } | undefined {
-  const parent = node.view.parent;
+function local(node: RenderNode, point: Pointer): { x: number; y: number } | undefined {
+  const parent = node.renderParent;
   if (!parent) {
     const r = (node.canvas as HTMLCanvasElement).getBoundingClientRect();
     if (!r.width || !r.height) return;
@@ -17,7 +17,7 @@ function local(node: Element, point: Pointer): { x: number; y: number } | undefi
       y: ((point.clientY - r.top) * node.config.height) / r.height,
     };
   }
-  const place = parent.view.placements.find((p) => p.child === node);
+  const place = parent.placedChildren.find((p) => p.child === node);
   const at = place && local(parent, point);
   if (!place || !at) return;
   const x = at.x - place.x,

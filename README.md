@@ -33,9 +33,9 @@ const app = createApp(document.querySelector('canvas')!, { width: 320, height: 4
 app.render(<Volume />)
 ```
 
-Import all JSX and TypeScript components directly from `motmot`. Existing imports from `motmot-ui/native` resolve to the same components. Call `app.unmount()` when disposing of the application. To build the matching preview from source, run `npm run setup` in the main Motmot repository.
+Import all JSX and TypeScript components directly from `motmot`. The `motmot-ui` entry exports the same functions. Replace `motmot-ui/native` with `motmot`. For manual canvas placement, import surfaces from `motmot-ui/layers`. [Migration guide (Chinese)](docs/migration.zh.md). Call `app.unmount()` when disposing of the application. To build the matching preview from source, run `npm run setup` in the main Motmot repository.
 
-## Existing painter integrations
+## Layout and typography helpers
 
 Import controls, layout and typography from `motmot-ui`. For standalone use, import `motmot-layout` or `motmot-text` directly. Both paths share the same implementations and text measurement cache.
 

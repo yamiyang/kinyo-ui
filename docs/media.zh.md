@@ -5,7 +5,7 @@
 页面中准备两个画布 `<canvas id="photo"></canvas><canvas id="film"></canvas>`。将下方路径指向自己的图片和短片。宽高与圆角都使用逻辑像素，组件会按画布的像素比绘制。
 
 ```ts
-import { Image as CanvasImage, Video } from 'motmot-ui'
+import { Image as CanvasImage, Video } from 'motmot-ui/layers'
 
 const photo = new CanvasImage({
   canvas: document.querySelector<HTMLCanvasElement>('#photo')!,

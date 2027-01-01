@@ -1,10 +1,13 @@
 import type { ControlHost, SemanticRole } from 'motmot/runtime';
+import { Feedback } from './pressable';
 import { measureTypography } from './style';
 import {
   Button,
   Checkbox,
   Input,
-  Interactive,
+  Textarea,
+  AutoComplete,
+  isInteractive,
   Link,
   Select,
   Slider,
@@ -15,10 +18,10 @@ import {
   blurUI,
   blurDetachedUI,
   dismissPopup,
-} from '../index';
+} from '../layers';
 
 // Only the library knows the intrinsic measurements and interaction protocol of its controls.
-// Explicit measurements supplied to Control take precedence in the runtime.
+// Explicit measurements supplied by a layer take precedence in the runtime.
 export const uiHost: ControlHost = {
   measure({ component, props }, style, brush, ratio) {
     if (component === Typography && props.maxLines === 1) {
@@ -31,17 +34,21 @@ export const uiHost: ControlHost = {
   blurDetached: blurDetachedUI,
   dismiss: dismissPopup,
   editing: (canvas) => !!focusedUI(canvas)?.editing,
-  tabStop: ({ component, props }) => !props.disabled && component.prototype instanceof Interactive,
+  tabStop: ({ component, props }) => !props.disabled && Reflect.get(component, 'focusable') === true,
   focus(element) {
-    if (!(element instanceof Interactive) || !element.interactive) return false;
+    if (!isInteractive(element) || !element.interactive) return false;
     element.focus();
     return !!element.host?.isCurrent(element);
   },
   focusVisible(element) {
-    if (element instanceof Interactive) element.props.onFocusVisible?.();
+    if (isInteractive(element)) element.props.onFocusVisible?.();
   },
   select(element, start, end) {
-    if (!(element instanceof Input) || !element.interactive) return false;
+    if (
+      !(element instanceof Input || element instanceof Textarea || element instanceof AutoComplete) ||
+      !element.interactive
+    )
+      return false;
     element.select(start, end);
     return element.editing;
   },
@@ -56,10 +63,10 @@ export const uiHost: ControlHost = {
     };
     if (data.password) return { private: true };
     let role: SemanticRole | undefined, name: string | undefined;
-    if (element instanceof Button) {
+    if (element instanceof Button || element?.constructor === Feedback.surface) {
       role = 'button';
       name = data.text;
-    } else if (element instanceof Input) {
+    } else if (element instanceof Input || element instanceof Textarea || element instanceof AutoComplete) {
       role = 'textbox';
       name = data.label ?? data.placeholder ?? (zh ? '输入框' : 'Input');
     } else if (element instanceof Switch) {
@@ -78,7 +85,7 @@ export const uiHost: ControlHost = {
       role = 'link';
       name = data.text;
     }
-    const widget = element instanceof Interactive ? element : undefined;
+    const widget = isInteractive(element) ? element : undefined;
     return {
       role,
       name,
@@ -87,7 +94,10 @@ export const uiHost: ControlHost = {
         (role === 'switch' || role === 'checkbox') && typeof data.value === 'boolean'
           ? data.value
           : undefined,
-      editor: element instanceof Input ? element : undefined,
+      editor:
+        element instanceof Input || element instanceof Textarea || element instanceof AutoComplete
+          ? element
+          : undefined,
       focusable: !!widget,
       activate:
         widget && role && role !== 'textbox' && role !== 'slider'
