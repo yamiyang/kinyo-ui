@@ -12,8 +12,7 @@ export function webField(b: Brush, owner: Interactive<Styled>, t: Theme, error =
   const inset = Math.min(2.5, radius / 2);
   const frame = [inset, inset, w - 2 * inset, h - 2 * inset, radius - inset];
   const danger = '#d04635';
-  if (focused)
-    b.circleRect([0, 0, w, h, radius], { fillStyle: error ? danger : t.accent, globalAlpha: 0.2 });
+  if (focused) b.circleRect([0, 0, w, h, radius], { fillStyle: error ? danger : t.accent, globalAlpha: 0.2 });
   b.circleRect(frame, {
     fillStyle: enabled ? t.surface : t.soft,
     strokeStyle: error ? danger : enabled && (focused || owner.state.hover) ? t.muted : t.border,
@@ -34,6 +33,16 @@ export interface Popup {
   wheel?: (delta: number) => void;
   close: () => void;
   center?: boolean;
+}
+
+const popups = new WeakMap<HTMLCanvasElement, Set<Popup>>();
+/** Dismiss a live menu before its surrounding dialog handles Escape. */
+export function dismissPopup(canvas: HTMLCanvasElement) {
+  const stack = popups.get(canvas);
+  if (!stack?.size) return false;
+  const top = Array.from(stack).pop()!;
+  top.close();
+  return true;
 }
 
 // A second 2D surface lets a popup extend past a component's clipping boundary.
@@ -95,6 +104,10 @@ export function showPopup(owner: Element, spec: Popup) {
     ctx.restore();
   }
   const listeners = new AbortController();
+  const stack = popups.get(r.canvas) ?? new Set<Popup>();
+  popups.set(r.canvas, stack);
+  stack.add(spec);
+  listeners.signal.addEventListener('abort', () => stack.delete(spec), { once: true });
   const capture = { capture: true, signal: listeners.signal };
   const outside = (event: PointerEvent) => {
     if (event.target === canvas) return;

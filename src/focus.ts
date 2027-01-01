@@ -232,3 +232,8 @@ export abstract class Interactive<P extends Styled> extends MotionElement<P> {
     this.host?.remove(this);
   }
 }
+
+/** The current logical focus belongs to one canvas, even when editing via an IME. */
+export function focusedUI(canvas: HTMLCanvasElement) {
+  return hosts.get(canvas)?.active;
+}

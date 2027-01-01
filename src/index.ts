@@ -4,7 +4,7 @@ export * from './indicators';
 export * from './input';
 export * from './choice';
 export * from './values';
-export { blurUI, blurDetachedUI, Interactive, bindFocusTraversal } from './focus';
+export { focusedUI, blurUI, blurDetachedUI, Interactive, bindFocusTraversal } from './focus';
 export * from './display';
 export * from './canvas';
 export * from './navigation';
@@ -48,3 +48,4 @@ export {
   type TextLine,
   type TextRun,
 } from 'motmot-text';
+export { dismissPopup } from './popup';

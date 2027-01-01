@@ -32,9 +32,32 @@ export class Typography extends Basic<TypographyProps> {
         lineHeight = 22,
         maxLines = Infinity,
       } = this.props;
-      const limit = Math.floor(Math.min(maxLines, height / lineHeight));
+      // A flex box may have fractional logical edges. Compare the device
+      // extents actually allocated, including the last partially rounded row.
+      const limit = Math.floor(
+        Math.min(maxLines, (Math.round(height * this.PR) + 1 - 1e-8) / (lineHeight * this.PR))
+      );
       if (!(limit >= 1 && width > 0 && lineHeight > 0)) return;
       const measure = brushMeasure(b, this.PR, font);
+      if (
+        maxLines === 1 &&
+        !/[\r\n]/.test(text) &&
+        measure(text) * this.PR <= Math.round(width * this.PR) + 1e-8
+      ) {
+        brushLabel(
+          b,
+          this.PR,
+          text,
+          [align === 'left' ? 0 : align === 'right' ? width : width / 2, lineHeight / 2],
+          {
+            font,
+            fillStyle: color,
+            textAlign: align,
+            textBaseline: 'middle',
+          }
+        );
+        return;
+      }
       const { lines } = layoutText(text, { measure, width, lineHeight });
       const x = align === 'left' ? 0 : align === 'right' ? width : width / 2;
       for (let i = 0; i < Math.min(limit, lines.length); i++) {
