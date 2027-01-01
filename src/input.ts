@@ -70,6 +70,13 @@ export function useInput<P extends InputProps>(scope: LayerScope<P>) {
       this.showCaret();
       this.invalidate();
     },
+    replaceText(text: string) {
+      const { disabled, password, readOnly, maxLength, onChange } = this.props;
+      if (this.disposed || disabled || password || readOnly || this.composing) return false;
+      const value = this.multiline ? text.replace(/\r\n?/g, '\n') : text.replace(/[\r\n]/g, '');
+      onChange(maxLength === undefined ? value : value.slice(0, maxLength));
+      return true;
+    },
     syncEditor(editor: HTMLTextAreaElement) {
       const { readOnly, label, placeholder, maxLength, value } = this.props;
       const name = label ?? placeholder ?? 'Input';
@@ -349,7 +356,10 @@ export const InputLayer = /* @__PURE__ */ component<InputProps>(
   },
   { focusable: true, measureContent: measureEditor(false), resolveStyle: editorStyle }
 );
-export type Input = Interactive<InputProps> & { select(start?: number, end?: number): void };
+export type Input = Interactive<InputProps> & {
+  select(start?: number, end?: number): void;
+  replaceText(text: string): boolean;
+};
 export const Input = InputLayer.surface as LayerSurface<Input>;
 
 export const TextareaLayer = /* @__PURE__ */ component<InputProps>(
@@ -361,5 +371,8 @@ export const TextareaLayer = /* @__PURE__ */ component<InputProps>(
   },
   { focusable: true, measureContent: measureEditor(true), resolveStyle: editorStyle }
 );
-export type Textarea = Interactive<InputProps> & { select(start?: number, end?: number): void };
+export type Textarea = Interactive<InputProps> & {
+  select(start?: number, end?: number): void;
+  replaceText(text: string): boolean;
+};
 export const Textarea = TextareaLayer.surface as LayerSurface<Textarea>;

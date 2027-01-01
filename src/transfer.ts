@@ -85,6 +85,18 @@ class Pane {
   }
 }
 
+interface TransferTarget {
+  key: string;
+  pane?: string;
+  name: string;
+  checked?: boolean;
+  disabled?: boolean;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 /** Space checks a row, Enter transfers, and Left/Right switch panes. */
 
 export const TransferLayer = /* @__PURE__ */ component<TransferProps>(
@@ -133,6 +145,46 @@ export const TransferLayer = /* @__PURE__ */ component<TransferProps>(
         this.panes[1].replace(right);
         this.options = options;
         this.values = value;
+      },
+      visibleTargets(): TransferTarget[] {
+        this.sync();
+        if (this.width < 48 || this.body < row) return [];
+        const targets: TransferTarget[] = [];
+        const en = this.props.locale === 'en';
+        for (const side of sides) {
+          const pane = this.panes[side];
+          pane.scroll(pane.offset, this.body);
+          const label = side ? (en ? 'Target' : '已选') : en ? 'Source' : '待选';
+          const x = side ? this.width + 42 : 0;
+          const start = Math.floor(pane.offset / row);
+          const end = Math.min(pane.items.length, Math.ceil((pane.offset + this.body) / row));
+          for (let i = start; i < end; i++) {
+            const item = pane.items[i];
+            const y = top + i * row - pane.offset;
+            const first = Math.max(top, y);
+            targets.push({
+              key: JSON.stringify([side, item.value]),
+              pane: label,
+              name: item.label,
+              checked: pane.checked.has(item.value),
+              disabled: !this.interactive || item.disabled,
+              x,
+              y: first,
+              width: this.width - 10,
+              height: Math.min(top + this.body, y + row) - first,
+            });
+          }
+          targets.push({
+            key: 'move-' + side,
+            name: side ? (en ? 'Move left' : '移至左栏') : en ? 'Move right' : '移至右栏',
+            disabled: !this.interactive || pane.checked.size === 0,
+            x: (this.config.width - button) / 2,
+            y: this.center(side) - button / 2,
+            width: button,
+            height: button,
+          });
+        }
+        return targets;
       },
       side(x: number): Side | undefined {
         if (x >= 0 && x < this.width) return 0;
@@ -432,7 +484,7 @@ export const TransferLayer = /* @__PURE__ */ component<TransferProps>(
   },
   { focusable: true, width: 500, height: 300 }
 );
-export type Transfer = Interactive<TransferProps>;
+export type Transfer = Interactive<TransferProps> & { visibleTargets(): TransferTarget[] };
 export const Transfer = TransferLayer.surface as LayerSurface<Transfer>;
 
 function box(
