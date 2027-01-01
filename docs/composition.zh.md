@@ -1,6 +1,6 @@
 # 在一张画布上组合绘图工具
 
-[English](composition.md) · [安装与配置](https://yamiyang.github.io/motmot/?lang=zh#/docs/ecosystem) · [试用组件](https://yamiyang.github.io/motmot/?lang=zh#/components)
+[English](composition.md) · [安装与配置](https://yamiyang.github.io/kinyo/?lang=zh#/docs/ecosystem) · [试用组件](https://yamiyang.github.io/kinyo/?lang=zh#/components)
 
 把示例放进浏览器项目的 TypeScript 入口，在页面创建 `body` 后运行。点击任意工具，三个分组里只会有一个实心按钮。拖动底部的分隔条，可以调整「文本」和「批注」的宽度。
 

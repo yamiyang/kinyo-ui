@@ -13,7 +13,7 @@
   "author": "YAMI",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yamiyang/motmot-ui.git"
+    "url": "git+https://github.com/yamiyang/kinyo-ui.git"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.build.json --module ESNext --outDir dist/esm --declaration false",

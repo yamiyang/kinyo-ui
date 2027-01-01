@@ -1,6 +1,6 @@
 # Build a tool palette on one canvas
 
-[简体中文](composition.zh.md) · [Setup](https://yamiyang.github.io/motmot/?lang=en#/docs/ecosystem) · [Try the components](https://yamiyang.github.io/motmot/?lang=en#/components)
+[简体中文](composition.zh.md) · [Setup](https://yamiyang.github.io/kinyo/?lang=en#/docs/ecosystem) · [Try the components](https://yamiyang.github.io/kinyo/?lang=en#/components)
 
 Run this in a browser TypeScript entry point after the page body exists. Click any tool. Only the selected button stays filled across the three groups. Drag the bottom divider to resize the last two buttons.
 

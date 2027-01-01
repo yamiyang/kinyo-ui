@@ -24,7 +24,7 @@ npm install @kinyo/ui@next
 
 ## 3. 跑通一个受控组件
 
-把下面的例子放到[起步项目](https://yamiyang.github.io/motmot/kinyo-starter.zip)的 `first.tsx`。执行 `npm run check` 和 `npm run build:first`，打开 `index.html`。点击滑块右侧，再点击静音，滑块应回到零。
+把下面的例子放到[起步项目](https://yamiyang.github.io/kinyo/kinyo-starter.zip)的 `first.tsx`。执行 `npm run check` 和 `npm run build:first`，打开 `index.html`。点击滑块右侧，再点击静音，滑块应回到零。
 
 ```tsx
 /** @jsxImportSource @kinyo/ui */

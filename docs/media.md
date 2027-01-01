@@ -1,6 +1,6 @@
 # Images and video
 
-[简体中文](media.zh.md) · [Try the canvas demos](https://yamiyang.github.io/motmot/?lang=en#/components/media) · [Setup](https://yamiyang.github.io/motmot/?lang=en#/docs/ecosystem)
+[简体中文](media.zh.md) · [Try the canvas demos](https://yamiyang.github.io/kinyo/?lang=en#/components/media) · [Setup](https://yamiyang.github.io/kinyo/?lang=en#/docs/ecosystem)
 
 Start with `<canvas id="photo"></canvas><canvas id="film"></canvas>` and point the URLs at your own files. Dimensions and corner radii use logical pixels. Motmot applies the canvas pixel ratio.
 

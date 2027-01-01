@@ -1,6 +1,6 @@
 # 图片和视频
 
-[English](media.md) · [在画布上试用](https://yamiyang.github.io/motmot/?lang=zh#/components/media) · [安装](https://yamiyang.github.io/motmot/?lang=zh#/docs/ecosystem)
+[English](media.md) · [在画布上试用](https://yamiyang.github.io/kinyo/?lang=zh#/components/media) · [安装](https://yamiyang.github.io/kinyo/?lang=zh#/docs/ecosystem)
 
 页面中准备两个画布 `<canvas id="photo"></canvas><canvas id="film"></canvas>`。将下方路径指向自己的图片和短片。宽高与圆角都使用逻辑像素，组件会按画布的像素比绘制。
 
